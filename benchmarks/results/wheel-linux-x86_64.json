@@ -1,0 +1,411 @@
+{
+  "environment": {
+    "system": "Linux",
+    "kernel": "6.8.0-151-generic",
+    "machine": "x86_64",
+    "python": "3.12.3",
+    "ezdxf": "1.4.5",
+    "ezdxf_c_extensions": true,
+    "numpy": "2.5.5",
+    "fastdxf": "0.1.0",
+    "native_extension_sha256": "dbb5232587ca39eb1e414db213e609864f38c47a937c0ed61ece0bf549b31a60"
+  },
+  "repeats": 5,
+  "drawings": [
+    {
+      "file": "real-A.dxf",
+      "input_bytes": 7537182,
+      "input_sha256": "48fba7a3059302768fc1bb18e836e3c78c789c84fe5095aadead88f68f82b9cd",
+      "output_bytes": 554688,
+      "rust_capacity_bytes": 786432,
+      "numpy_uses_rust_pointer": true,
+      "methods": {
+        "readfile": {
+          "first_ms": 1808.039087,
+          "rss_after_import_bytes": 54616064,
+          "peak_after_import_bytes": 54616064,
+          "peak_rss_bytes": 118796288,
+          "lines": 11556,
+          "array_sha256": "aaf95cadc24556f89b76b1c1f5ce7880807b11bb483b27da14c0795a94d62144",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            2023.971391,
+            2143.05019,
+            2268.443824,
+            2110.756818,
+            2345.612755
+          ],
+          "median_ms": 2143.05019
+        },
+        "fastdxf": {
+          "first_ms": 50.89469,
+          "rss_after_import_bytes": 56291328,
+          "peak_after_import_bytes": 56291328,
+          "peak_rss_bytes": 64598016,
+          "lines": 11556,
+          "array_sha256": "aaf95cadc24556f89b76b1c1f5ce7880807b11bb483b27da14c0795a94d62144",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            44.001162,
+            43.657507,
+            47.215494,
+            45.711771,
+            45.314723
+          ],
+          "median_ms": 45.314723
+        },
+        "iterdxf": {
+          "first_ms": 1042.602542,
+          "rss_after_import_bytes": 54542336,
+          "peak_after_import_bytes": 54542336,
+          "peak_rss_bytes": 57413632,
+          "lines": 11556,
+          "array_sha256": "aaf95cadc24556f89b76b1c1f5ce7880807b11bb483b27da14c0795a94d62144",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            973.433622,
+            1076.75442,
+            1073.965223,
+            908.751867,
+            1160.139162
+          ],
+          "median_ms": 1073.965223
+        },
+        "iterdxf_index": {
+          "first_ms": 977.381521,
+          "rss_after_import_bytes": 54550528,
+          "peak_after_import_bytes": 54550528,
+          "peak_rss_bytes": 71303168,
+          "lines": 11556,
+          "array_sha256": "aaf95cadc24556f89b76b1c1f5ce7880807b11bb483b27da14c0795a94d62144",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            848.220496,
+            1055.550164,
+            865.211761,
+            888.588435,
+            1011.385717
+          ],
+          "median_ms": 888.588435
+        }
+      },
+      "speedup": 19.609265513991996
+    },
+    {
+      "file": "real-B.dxf",
+      "input_bytes": 2169632,
+      "input_sha256": "b89c0f9ba30d6b270e16ce2ec50a4e284cbea40c76a3d561bac4242e54978c19",
+      "output_bytes": 97872,
+      "rust_capacity_bytes": 98304,
+      "numpy_uses_rust_pointer": true,
+      "methods": {
+        "readfile": {
+          "first_ms": 427.728606,
+          "rss_after_import_bytes": 54493184,
+          "peak_after_import_bytes": 54493184,
+          "peak_rss_bytes": 68603904,
+          "lines": 2039,
+          "array_sha256": "146ad2d38b62568dcb4beea60478430c0a030156528d94d38e003a78cdd24eda",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            345.883071,
+            392.052595,
+            405.96772,
+            400.880886,
+            400.477198
+          ],
+          "median_ms": 400.477198
+        },
+        "fastdxf": {
+          "first_ms": 11.438538,
+          "rss_after_import_bytes": 56348672,
+          "peak_after_import_bytes": 56348672,
+          "peak_rss_bytes": 57917440,
+          "lines": 2039,
+          "array_sha256": "146ad2d38b62568dcb4beea60478430c0a030156528d94d38e003a78cdd24eda",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            9.14577,
+            8.650361,
+            8.67844,
+            8.504261,
+            8.696244
+          ],
+          "median_ms": 8.67844
+        },
+        "iterdxf": {
+          "first_ms": 230.43867,
+          "rss_after_import_bytes": 54525952,
+          "peak_after_import_bytes": 54525952,
+          "peak_rss_bytes": 55152640,
+          "lines": 2039,
+          "array_sha256": "146ad2d38b62568dcb4beea60478430c0a030156528d94d38e003a78cdd24eda",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            214.57928,
+            203.026506,
+            232.278032,
+            230.750338,
+            232.879987
+          ],
+          "median_ms": 230.750338
+        },
+        "iterdxf_index": {
+          "first_ms": 198.016914,
+          "rss_after_import_bytes": 54575104,
+          "peak_after_import_bytes": 54575104,
+          "peak_rss_bytes": 57749504,
+          "lines": 2039,
+          "array_sha256": "146ad2d38b62568dcb4beea60478430c0a030156528d94d38e003a78cdd24eda",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            167.932119,
+            177.643604,
+            193.385658,
+            191.545215,
+            189.170119
+          ],
+          "median_ms": 189.170119
+        }
+      },
+      "speedup": 21.797710072317145
+    },
+    {
+      "file": "mixed_r12_4096.dxf",
+      "input_bytes": 591691,
+      "input_sha256": "94b909fc34245dac07c3f6dd1768ddc3bfdaf66be6b20108517b44a80638d08e",
+      "output_bytes": 196608,
+      "rust_capacity_bytes": 196608,
+      "numpy_uses_rust_pointer": true,
+      "methods": {
+        "readfile": {
+          "first_ms": 407.46685,
+          "rss_after_import_bytes": 54534144,
+          "peak_after_import_bytes": 54534144,
+          "peak_rss_bytes": 64851968,
+          "lines": 4096,
+          "array_sha256": "107c82290ed911c3fa95018b58186c159b3a499bf1626d778e58d87ebb6efa5c",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            361.787631,
+            414.427343,
+            411.531067,
+            387.290829,
+            358.662612
+          ],
+          "median_ms": 387.290829
+        },
+        "fastdxf": {
+          "first_ms": 6.595012,
+          "rss_after_import_bytes": 56385536,
+          "peak_after_import_bytes": 56385536,
+          "peak_rss_bytes": 56848384,
+          "lines": 4096,
+          "array_sha256": "107c82290ed911c3fa95018b58186c159b3a499bf1626d778e58d87ebb6efa5c",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            4.71844,
+            5.028462,
+            5.178044,
+            4.450455,
+            4.752363
+          ],
+          "median_ms": 4.752363
+        },
+        "iterdxf": {
+          "first_ms": 176.193442,
+          "rss_after_import_bytes": 54575104,
+          "peak_after_import_bytes": 54575104,
+          "peak_rss_bytes": 55037952,
+          "lines": 4096,
+          "array_sha256": "107c82290ed911c3fa95018b58186c159b3a499bf1626d778e58d87ebb6efa5c",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            181.965166,
+            194.841062,
+            200.253948,
+            174.401829,
+            172.050707
+          ],
+          "median_ms": 181.965166
+        },
+        "iterdxf_index": {
+          "first_ms": 160.231909,
+          "rss_after_import_bytes": 54534144,
+          "peak_after_import_bytes": 54534144,
+          "peak_rss_bytes": 57503744,
+          "lines": 4096,
+          "array_sha256": "107c82290ed911c3fa95018b58186c159b3a499bf1626d778e58d87ebb6efa5c",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            161.092479,
+            181.064081,
+            180.400239,
+            157.346225,
+            152.215858
+          ],
+          "median_ms": 161.092479
+        }
+      },
+      "speedup": 33.89734306912161
+    },
+    {
+      "file": "mixed_r12_16384.dxf",
+      "input_bytes": 2405534,
+      "input_sha256": "cd9f5b3acd3ea06cc9abf0ac07aca18e3d95ef014e1e2fd5cc5cce5fc19e0efb",
+      "output_bytes": 786432,
+      "rust_capacity_bytes": 786432,
+      "numpy_uses_rust_pointer": true,
+      "methods": {
+        "readfile": {
+          "first_ms": 1672.650804,
+          "rss_after_import_bytes": 54501376,
+          "peak_after_import_bytes": 54501376,
+          "peak_rss_bytes": 95100928,
+          "lines": 16384,
+          "array_sha256": "6f25edeb2d306c1755d3b554cc3d3e9457ff55b9adc411a7dfa485f577d1a735",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            1624.274603,
+            1733.640124,
+            1789.131109,
+            1778.859054,
+            1789.341833
+          ],
+          "median_ms": 1778.859054
+        },
+        "fastdxf": {
+          "first_ms": 28.716302,
+          "rss_after_import_bytes": 56279040,
+          "peak_after_import_bytes": 56279040,
+          "peak_rss_bytes": 59625472,
+          "lines": 16384,
+          "array_sha256": "6f25edeb2d306c1755d3b554cc3d3e9457ff55b9adc411a7dfa485f577d1a735",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            24.22999,
+            24.944913,
+            25.124414,
+            24.282862,
+            23.651307
+          ],
+          "median_ms": 24.282862
+        },
+        "iterdxf": {
+          "first_ms": 812.533928,
+          "rss_after_import_bytes": 54652928,
+          "peak_after_import_bytes": 54652928,
+          "peak_rss_bytes": 56029184,
+          "lines": 16384,
+          "array_sha256": "6f25edeb2d306c1755d3b554cc3d3e9457ff55b9adc411a7dfa485f577d1a735",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            761.164722,
+            761.432978,
+            810.096577,
+            818.317257,
+            773.505028
+          ],
+          "median_ms": 773.505028
+        },
+        "iterdxf_index": {
+          "first_ms": 817.941691,
+          "rss_after_import_bytes": 54456320,
+          "peak_after_import_bytes": 54456320,
+          "peak_rss_bytes": 65400832,
+          "lines": 16384,
+          "array_sha256": "6f25edeb2d306c1755d3b554cc3d3e9457ff55b9adc411a7dfa485f577d1a735",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            676.166359,
+            736.798053,
+            783.610644,
+            725.884436,
+            715.610158
+          ],
+          "median_ms": 725.884436
+        }
+      },
+      "speedup": 29.892869959068253
+    },
+    {
+      "file": "mixed_r12_65536.dxf",
+      "input_bytes": 9755386,
+      "input_sha256": "0aebaa6dad459040efb651156435842831dbe3805fb81e59b43f5ed468a40d67",
+      "output_bytes": 3145728,
+      "rust_capacity_bytes": 3145728,
+      "numpy_uses_rust_pointer": true,
+      "methods": {
+        "readfile": {
+          "first_ms": 6712.527608,
+          "rss_after_import_bytes": 54509568,
+          "peak_after_import_bytes": 54509568,
+          "peak_rss_bytes": 218423296,
+          "lines": 65536,
+          "array_sha256": "f0c879ae7a990746ce4d83ebf7e7fa27949b8b8e07e0b9a463664e8ebff735d1",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            7479.13865,
+            7263.784004,
+            7866.324403,
+            7195.52959,
+            12418.817299
+          ],
+          "median_ms": 7479.13865
+        },
+        "fastdxf": {
+          "first_ms": 100.474465,
+          "rss_after_import_bytes": 56365056,
+          "peak_after_import_bytes": 56365056,
+          "peak_rss_bytes": 69111808,
+          "lines": 65536,
+          "array_sha256": "f0c879ae7a990746ce4d83ebf7e7fa27949b8b8e07e0b9a463664e8ebff735d1",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            110.301907,
+            95.794791,
+            135.578516,
+            94.402456,
+            104.638711
+          ],
+          "median_ms": 104.638711
+        },
+        "iterdxf": {
+          "first_ms": 3158.535209,
+          "rss_after_import_bytes": 54587392,
+          "peak_after_import_bytes": 54587392,
+          "peak_rss_bytes": 58896384,
+          "lines": 65536,
+          "array_sha256": "f0c879ae7a990746ce4d83ebf7e7fa27949b8b8e07e0b9a463664e8ebff735d1",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            3489.265232,
+            3494.278125,
+            3118.157456,
+            3632.505869,
+            3599.394056
+          ],
+          "median_ms": 3494.278125
+        },
+        "iterdxf_index": {
+          "first_ms": 2482.293847,
+          "rss_after_import_bytes": 54480896,
+          "peak_after_import_bytes": 54480896,
+          "peak_rss_bytes": 99299328,
+          "lines": 65536,
+          "array_sha256": "f0c879ae7a990746ce4d83ebf7e7fa27949b8b8e07e0b9a463664e8ebff735d1",
+          "matches_ezdxf": true,
+          "warm_ms": [
+            2907.498771,
+            2855.95614,
+            3019.531781,
+            3609.389384,
+            2927.160646
+          ],
+          "median_ms": 2927.160646
+        }
+      },
+      "speedup": 27.97397462206888
+    }
+  ]
+}
