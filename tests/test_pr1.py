@@ -1,50 +1,13 @@
 """Compatibility checks against the public ezdxf API, run on an installed wheel."""
 
-from io import StringIO
-
 import ezdxf
 import fastdxf
 import numpy as np
 import pytest
+from dxf_helpers import check_native, records, reference, write_records
 from ezdxf.addons import r12writer
 from ezdxf.document import Drawing
 from fastdxf import _native
-
-
-def reference(path):
-    lines = ezdxf.readfile(path).modelspace().query("LINE")
-    return np.array([(e.dxf.start, e.dxf.end) for e in lines], dtype="f8").reshape(
-        -1, 2, 3
-    )
-
-
-def check_native(path, expected):
-    expected = np.asarray(expected, dtype="f8").reshape(-1, 2, 3)
-    oracle = reference(path)
-    np.testing.assert_array_equal(oracle.view("u8"), expected.view("u8"))
-    for result in (_native.try_read_lines(path), fastdxf.read_lines(path)):
-        assert result is not None
-        assert result.dtype == np.float64
-        assert result.flags.c_contiguous and not result.flags.writeable
-        np.testing.assert_array_equal(result.view("u8"), oracle.view("u8"))
-
-
-def records(doc):
-    stream = StringIO()
-    doc.write(stream)
-    rows = iter(stream.getvalue().splitlines())
-    result = []
-    for code, value in zip(rows, rows, strict=True):
-        if int(code) == 0:
-            result.append([])
-        result[-1].append((int(code), value))
-    return result
-
-
-def write_records(path, data):
-    path.write_bytes(
-        "".join(f"{c}\r\n{v}\r\n" for r in data for c, v in r).encode("utf-8")
-    )
 
 
 def test_readfile_and_new_preserve_document_behavior(tmp_path):
@@ -99,19 +62,21 @@ def test_paperspace_owner_overrides_flag(tmp_path):
     check_native(path, [[(0, 1, 0), (1, 2, 0)]])
 
 
-def test_lines_in_model_block_precede_entities(tmp_path):
-    doc = ezdxf.new("R2010")
+@pytest.mark.parametrize(
+    ("version", "model_name"), [("R12", "$Model_Space"), ("R2010", "*Model_Space")]
+)
+def test_lines_in_model_block_precede_entities(tmp_path, version, model_name):
+    doc = ezdxf.new(version)
     model = doc.modelspace()
     model.add_line((1, 1), (2, 2))
     moved = doc.blocks.new("PART").add_line((9, 9), (10, 10))
     data = records(doc)
     line = next(r for r in data if r[0] == (0, "LINE") and (5, moved.dxf.handle) in r)
     data.remove(line)
-    line[line.index((330, moved.dxf.owner))] = (330, model.block_record_handle)
+    if version != "R12":
+        line[line.index((330, moved.dxf.owner))] = (330, model.block_record_handle)
     block = next(
-        i
-        for i, r in enumerate(data)
-        if r[0] == (0, "BLOCK") and (2, "*Model_Space") in r
+        i for i, r in enumerate(data) if r[0] == (0, "BLOCK") and (2, model_name) in r
     )
     data.insert(block + 1, line)
     path = tmp_path / "block-order.dxf"
