@@ -173,11 +173,8 @@ impl<'a> Line<'a> {
                 }
                 67 => line.paperspace = number::<i32>(tag.value)? != 0,
                 100 => base_class = false,
-                330 if base_class => {
-                    if line.owner.replace(tag.value).is_some() {
-                        return Err(UseEzdxf);
-                    }
-                }
+                330 if base_class && line.owner.is_some() => return Err(UseEzdxf),
+                330 if base_class => line.owner = Some(tag.value),
                 _ => {}
             }
             last = code;
