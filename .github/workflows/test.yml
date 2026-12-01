@@ -19,3 +19,7 @@ jobs:
       - run: maturin build --release --locked --interpreter python --out dist
       - run: python -m pip install 'ezdxf==1.4.5' dist/*.whl
       - run: python -m pytest -q tests
+      - name: Compare installed wheel on the 2.41 MB mixed drawing
+        env:
+          OPENBLAS_NUM_THREADS: "1"
+        run: python benchmarks/compare_lines.py --wheel --min-speedup 5

@@ -8,7 +8,6 @@ import os
 import subprocess
 import tempfile
 from collections import defaultdict
-from contextlib import closing
 from pathlib import Path
 from statistics import median
 from time import perf_counter
@@ -17,15 +16,9 @@ from unittest.mock import patch
 import ezdxf
 import numpy as np
 from ezdxf.acc import USE_C_EXT
-from ezdxf.addons import iterdxf, r12writer
+from ezdxf.addons import r12writer
 from ezdxf.lldxf import loader
-
-
-def endpoints(lines):
-    rows = ((*line.dxf.start, *line.dxf.end) for line in lines)
-    coords = np.fromiter(rows, dtype=("<f8", 6)).reshape(-1, 2, 3)
-    coords.setflags(write=False)
-    return coords
+from readers import endpoints, indexed_lines, stream_lines
 
 
 def full_read(path):
@@ -64,10 +57,9 @@ def compare(path, probes, repeats):
             return full_read(path)
         start = perf_counter()
         if method == "iterdxf":
-            coords = endpoints(iterdxf.modelspace(path, types=["LINE"]))
+            coords = stream_lines(path)
         elif method == "iterdxf_index":
-            with closing(iterdxf.opendxf(path)) as doc:
-                coords = endpoints(doc.modelspace(types=["LINE"]))
+            coords = indexed_lines(path)
         else:
             raw = subprocess.check_output([probes[method], path])
             coords = np.frombuffer(raw, dtype="<f8").reshape(-1, 2, 3)
@@ -113,6 +105,17 @@ def main():
     )
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument(
+        "--wheel", action="store_true", help="benchmark installed fastdxf against ezdxf"
+    )
+    parser.add_argument(
+        "--scale",
+        action="store_true",
+        help="include three generated mixed DXF sizes in wheel mode",
+    )
+    parser.add_argument(
+        "--min-speedup", type=float, help="require this wheel speedup on each drawing"
+    )
+    parser.add_argument(
         "--with-dxf-rs",
         action="store_true",
         help="include dxf 0.6.2 Drawing::load_file",
@@ -120,6 +123,23 @@ def main():
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("--repeats must be positive")
+    if args.wheel:
+        if args.with_dxf_rs:
+            parser.error("--with-dxf-rs is for the prototype benchmark")
+        if args.min_speedup is not None and not 0 < args.min_speedup < float("inf"):
+            parser.error("--min-speedup must be finite and positive")
+        from wheel_benchmark import benchmark
+
+        report = benchmark(args.paths, args.repeats, args.scale)
+        print(json.dumps(report, indent=2, ensure_ascii=False), flush=True)
+        if args.min_speedup is not None and any(
+            entry["speedup"] is None or entry["speedup"] < args.min_speedup
+            for entry in report["drawings"]
+        ):
+            raise SystemExit("At least one drawing lacks a qualifying speedup")
+        return
+    if args.scale or args.min_speedup is not None:
+        parser.error("--scale and --min-speedup require --wheel")
     print(
         f"ezdxf={ezdxf.__version__} c_ext={USE_C_EXT} numpy={np.__version__}",
         flush=True,
