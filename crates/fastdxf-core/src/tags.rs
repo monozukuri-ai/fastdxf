@@ -72,7 +72,7 @@ pub(crate) fn records<'a>(
     Ok(())
 }
 
-/// Exclude application data, XDATA and embedded objects from entity fields.
+/// Skip the contents of application groups, XDATA and embedded objects.
 pub(crate) fn fields<'a>(
     body: &'a [u8],
     mut visit: impl FnMut(Tag<'a>) -> Result<(), UseEzdxf>,
@@ -81,6 +81,8 @@ pub(crate) fn fields<'a>(
     while let Some(tag) = tags.next()? {
         match tag.code {
             102 if tag.value.starts_with(b"{") => {
+                // ezdxf groups point components before interpreting application data.
+                visit(tag)?;
                 let app = &tag.value[1..];
                 loop {
                     let inner = tags.next()?.ok_or(UseEzdxf)?;

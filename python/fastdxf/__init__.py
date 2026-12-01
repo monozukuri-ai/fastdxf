@@ -42,7 +42,11 @@ def read_lines(path: str | _PathLike[str]) -> _npt.NDArray[_np.float64]:
     DXF variants outside the native reader are loaded by ezdxf.
     """
     path = _fspath(path)
-    result = _native.try_read_lines(path)
+    try:
+        result = _native.try_read_lines(path)
+    except OSError:
+        # Let ezdxf report the OS error with the original errno and filename.
+        result = None
     if result is None:
         lines = _ezdxf.readfile(path).modelspace().query("LINE")
         points = ((*line.dxf.start, *line.dxf.end) for line in lines)

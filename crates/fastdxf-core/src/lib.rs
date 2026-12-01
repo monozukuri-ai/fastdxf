@@ -1,5 +1,7 @@
 //! Selective ASCII DXF reader for direct modelspace LINE coordinates.
 mod tags;
+#[cfg(test)]
+mod tests;
 
 use tags::{fields, number, records, Tags};
 
@@ -13,6 +15,7 @@ struct Sections<'a> {
     tables: Option<&'a [u8]>,
     blocks: Option<&'a [u8]>,
     entities: Option<&'a [u8]>,
+    has_subclass_markers: bool,
 }
 
 impl<'a> Sections<'a> {
@@ -20,14 +23,23 @@ impl<'a> Sections<'a> {
         let mut result = Self::default();
         let mut tags = Tags::new(bytes);
         let mut active = None;
+        let mut is_dimstyle = false;
         while let Some(tag) = tags.next()? {
             if tag.code != 0 {
-                if matches!(tag.code, 5 | 105) && tag.value.trim_ascii().is_empty() {
+                if tag.code == 100 {
+                    result.has_subclass_markers = true;
+                }
+                // A DIMSTYLE handle is 105. Its R12 group 5 is an optional arrow block name.
+                if (tag.code == 105 || (tag.code == 5 && !is_dimstyle))
+                    && tag.value.trim_ascii().is_empty()
+                {
                     return Err(UseEzdxf);
                 }
                 continue;
             }
-            match tag.value.trim_ascii() {
+            let kind = tag.value.trim_ascii();
+            is_dimstyle = kind == b"DIMSTYLE";
+            match kind {
                 b"SECTION" if active.is_none() => {
                     let name = tags.next()?.ok_or(UseEzdxf)?;
                     if name.code != 2 {
@@ -220,6 +232,11 @@ pub fn read_lines(bytes: &[u8]) -> Result<Vec<f64>, UseEzdxf> {
     }
     let sections = Sections::scan(bytes)?;
     let version = sections.version()?;
+    let r12 = version == b"AC1009";
+    // Hybrid R12 files can place table or entity attributes in later subclasses.
+    if r12 && sections.has_subclass_markers {
+        return Err(UseEzdxf);
+    }
     if !matches!(
         version,
         b"AC1009" | b"AC1021" | b"AC1024" | b"AC1027" | b"AC1032"
@@ -228,11 +245,7 @@ pub fn read_lines(bytes: &[u8]) -> Result<Vec<f64>, UseEzdxf> {
     }
     let layouts = Layouts::from_tables(sections.tables.unwrap_or_default())?;
     let mut out = Vec::new();
-    model_block_lines(
-        sections.blocks.unwrap_or_default(),
-        version == b"AC1009",
-        &mut out,
-    )?;
+    model_block_lines(sections.blocks.unwrap_or_default(), r12, &mut out)?;
     records(sections.entities.ok_or(UseEzdxf)?, |kind, body| {
         if kind == b"LINE" {
             let line = Line::parse(body)?;
