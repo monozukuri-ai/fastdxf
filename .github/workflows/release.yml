@@ -1,0 +1,103 @@
+name: Release
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  qualify:
+    if: github.event.deleted != true
+    uses: ./.github/workflows/test.yml
+
+  bundle:
+    needs: qualify
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.collect.outputs.tag }}
+      version: ${{ steps.collect.outputs.version }}
+      prerelease: ${{ steps.collect.outputs.prerelease }}
+      commit: ${{ steps.collect.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: fastdxf-*
+          path: artifacts
+      - run: python -m pip install twine==7.0.0
+      - id: collect
+        env:
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          python -m unittest discover -s scripts -p test_release.py
+          python scripts/release.py collect
+          python -m twine check --strict bundle/dist/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-bundle
+          path: bundle/
+          if-no-files-found: error
+
+  pypi:
+    needs: bundle
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'monozukuri-ai/fastdxf'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/fastdxf/
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RELEASE_TAG: ${{ needs.bundle.outputs.tag }}
+      RELEASE_VERSION: ${{ needs.bundle.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.bundle.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-bundle
+          path: bundle
+      - run: python3 scripts/release.py stage-pypi
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        if: hashFiles('upload/*') != ''
+        with:
+          packages-dir: upload/
+      - run: python3 scripts/release.py verify-pypi
+
+  github:
+    needs: [bundle, pypi]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'monozukuri-ai/fastdxf'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.bundle.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-bundle
+          path: bundle
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.bundle.outputs.tag }}
+          PRERELEASE: ${{ needs.bundle.outputs.prerelease }}
+        run: python3 scripts/release.py github
