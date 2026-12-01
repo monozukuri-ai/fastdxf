@@ -1,0 +1,14 @@
+[package]
+name = "fastdxf-python"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+fastdxf-core = { path = "../fastdxf-core" }
+numpy = "0.29"
+pyo3 = "0.29"

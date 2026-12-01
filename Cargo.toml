@@ -1,0 +1,8 @@
+[workspace]
+members = ["crates/fastdxf-core", "crates/fastdxf-python"]
+exclude = ["benchmarks/dxf-rs-check"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"

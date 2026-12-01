@@ -1,0 +1,52 @@
+"""ezdxf's document API with a batch reader for modelspace LINE endpoints."""
+
+from importlib import import_module as _import_module
+from importlib.metadata import version as _version
+from os import PathLike as _PathLike
+from os import fspath as _fspath
+
+import ezdxf as _ezdxf
+import numpy as _np
+import numpy.typing as _npt
+
+from . import _native
+
+__version__ = _version("fastdxf")
+__all__ = [name for name in dir(_ezdxf) if not name.startswith("_")] + ["read_lines"]
+
+
+def __getattr__(name):
+    if not name.startswith("_"):
+        if hasattr(_ezdxf, name):
+            return getattr(_ezdxf, name)
+        # Also support "from fastdxf import recover" without importing add-ons
+        # or their optional dependencies when the package is first loaded.
+        module = f"ezdxf.{name}"
+        try:
+            return _import_module(module)
+        except ModuleNotFoundError as exc:
+            if exc.name != module:
+                raise
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__():
+    return sorted(set(globals()) | set(__all__))
+
+
+def read_lines(path: str | _PathLike[str]) -> _npt.NDArray[_np.float64]:
+    """Return modelspace LINE endpoints as a read-only float64 array (N, 2, 3).
+
+    Rows follow modelspace order, with the WCS start point followed by the end
+    point. Ordinary block definitions and nested INSERT geometry are excluded.
+    DXF variants outside the native reader are loaded by ezdxf.
+    """
+    path = _fspath(path)
+    result = _native.try_read_lines(path)
+    if result is None:
+        lines = _ezdxf.readfile(path).modelspace().query("LINE")
+        points = ((*line.dxf.start, *line.dxf.end) for line in lines)
+        result = _np.fromiter(points, dtype=(_np.float64, 6), count=len(lines))
+        result = result.reshape(-1, 2, 3)
+        result.setflags(write=False)
+    return result

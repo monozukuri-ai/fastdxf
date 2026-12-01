@@ -1,0 +1,16 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "fastdxf"
+dynamic = ["version"]
+description = "An ezdxf-compatible Python interface with Rust-accelerated geometry extraction"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["ezdxf>=1.4.5,<2", "numpy>=1.23.5"]
+
+[tool.maturin]
+manifest-path = "crates/fastdxf-python/Cargo.toml"
+python-source = "python"
+module-name = "fastdxf._native"

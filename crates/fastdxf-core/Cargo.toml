@@ -1,0 +1,8 @@
+[package]
+name = "fastdxf-core"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+memchr = "2"
