@@ -20,13 +20,15 @@ starts, ends = segments[:, 0], segments[:, 1]
 
 ## Install the release candidate
 
-The 0.1.0rc1 wheels target CPython 3.12 on Linux x86-64 (glibc 2.28+), Windows x86-64 and macOS on Apple silicon. Download the artifact for your platform from a successful candidate workflow run, extract the wheel and pass its path to pip. [Candidate builds](https://github.com/monozukuri-ai/fastdxf/actions/workflows/test.yml)
+The 0.1.0rc1 wheels target CPython 3.12 on Linux x86-64 (glibc 2.28+), Windows x86-64 and macOS on Apple silicon. Download the artifact for your platform from a successful candidate workflow run, extract the wheel and pass its path to pip. [Candidate builds](https://github.com/monozukuri-ai/fastdxf/actions/workflows/release.yml)
 
 ```bash
 python -m pip install /path/to/fastdxf-0.1.0rc1-cp312-cp312-win_amd64.whl
 ```
 
 With a Rust toolchain and Python 3.11+ installed, you can also build from the source archive with `python -m pip install fastdxf-0.1.0rc1.tar.gz`, or run `python -m pip install .` from a checkout.
+
+Maintainers can rehearse a release or publish a tagged build. [Release instructions](https://github.com/monozukuri-ai/fastdxf/blob/main/docs/releasing.md)
 
 ## LINE extraction performance
 
