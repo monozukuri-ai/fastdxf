@@ -6,6 +6,7 @@ pub(crate) struct Tag<'a> {
     pub code: i32,
     pub value: &'a [u8],
     pub start: usize,
+    pub value_start: usize,
 }
 
 pub(crate) struct Tags<'a> {
@@ -32,9 +33,15 @@ impl<'a> Tags<'a> {
         while self.pos < self.bytes.len() {
             let start = self.pos;
             let code = number(self.row()?)?;
+            let value_start = self.pos;
             let value = self.row()?;
             if code != 999 {
-                return Ok(Some(Tag { code, value, start }));
+                return Ok(Some(Tag {
+                    code,
+                    value,
+                    start,
+                    value_start,
+                }));
             }
         }
         Ok(None)

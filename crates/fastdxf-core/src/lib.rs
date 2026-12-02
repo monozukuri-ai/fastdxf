@@ -1,4 +1,5 @@
-//! Selective ASCII DXF reader for direct modelspace LINE coordinates.
+//! ASCII DXF readers for compiled tags and direct modelspace LINE coordinates.
+pub mod compiled;
 mod tags;
 #[cfg(test)]
 mod tests;

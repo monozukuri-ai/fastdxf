@@ -44,3 +44,23 @@ fn truncated_entity_sections_require_ezdxf() {
         assert!(read_lines(data.as_bytes()).is_err());
     }
 }
+
+#[test]
+fn compiled_points_keep_lookahead_and_stop_at_the_first_eof() {
+    use crate::compiled::{compile, Value};
+    let source = b"10\n1\n20\n-0.0\n1\n  payload \n0\nEOF\ninvalid group\n";
+    let tags = compile(source).unwrap();
+    assert_eq!(tags.len(), 3);
+    assert!(
+        matches!(tags[0], (10, Value::Vertex2([1.0, y])) if y.to_bits() == (-0.0_f64).to_bits())
+    );
+    assert!(matches!(&tags[1], (1, Value::Text(range)) if &source[range.clone()] == b"  payload "));
+}
+
+#[test]
+fn compiled_tags_decline_invalid_vertices_and_binary_chunks() {
+    use crate::compiled::compile;
+    for input in [b"10\n1\n21\n2\n".as_slice(), b"310\nabc\n", b"1004\n+A\n"] {
+        assert!(compile(input).is_err());
+    }
+}

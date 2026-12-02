@@ -1,3 +1,4 @@
+mod compiled;
 use numpy::{ndarray::Array3, IntoPyArray, PyArray3, PyArrayMethods};
 use pyo3::{exceptions::PyRuntimeError, prelude::*};
 use std::{fs, path::PathBuf};
@@ -36,6 +37,7 @@ fn _line_buffer_info(py: Python<'_>, path: PathBuf) -> PyResult<Option<(usize, b
 
 #[pymodule]
 fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_function(wrap_pyfunction!(compiled::_parse_tags, module)?)?;
     module.add_function(wrap_pyfunction!(try_read_lines, module)?)?;
     module.add_function(wrap_pyfunction!(_line_buffer_info, module)?)?;
     Ok(())
