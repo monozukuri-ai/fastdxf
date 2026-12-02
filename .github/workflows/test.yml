@@ -11,7 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: wheel, os: ubuntu-latest, arch: x64, interpreter: python3.12, benchmark: --benchmark }
+          - { name: wheel, os: ubuntu-latest, arch: x64, interpreter: python3.12, benchmark: '--benchmark --report-dir reports' }
           - { name: Windows x64 wheel, os: windows-2025, arch: x64, interpreter: python }
           - { name: macOS arm64 wheel, os: macos-15, arch: arm64, interpreter: python }
     runs-on: ${{ matrix.os }}
@@ -38,6 +38,11 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: "1"
         run: python scripts/check_wheel.py dist ${{ matrix.benchmark }}
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Linux' && !cancelled()
+        with:
+          name: benchmark-reports-linux-x86_64
+          path: reports/*.json
       - uses: actions/upload-artifact@v7
         with:
           name: fastdxf-cp312-${{ runner.os }}-${{ runner.arch }}

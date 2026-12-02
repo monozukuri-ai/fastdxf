@@ -1,30 +1,6 @@
 # fastdxf
 
-Use ezdxf's document API and extract modelspace line segments into NumPy arrays from the same Python package.
-
-```python
-import fastdxf as dxf
-from ezdxf.math import Vec3
-
-doc = dxf.readfile("drawing.dxf")
-doc.modelspace().add_line(Vec3(0, 0), Vec3(3, 4))
-doc.saveas("edited.dxf")
-
-segments = dxf.read_lines("edited.dxf")
-starts, ends = segments[:, 0], segments[:, 1]
-```
-
-In the development version, `fastdxf.readfile()` uses Rust to read ASCII R12, R2007, R2010, R2013 and R2018 with ezdxf 1.4.5. It returns an editable `ezdxf.document.Drawing`. Binary DXF, other versions, and encodings or structures outside the native reader use the installed ezdxf reader. The published `0.1.0rc1` delegates all document reads to ezdxf. Both versions expose ezdxf's `read`, `new`, and other top-level names. Use the usual `ezdxf.*` imports for submodules.
-
-With the development version installed, you can also run an existing Python script without editing its imports.
-
-```bash
-python -m fastdxf edit.py input.dxf output.dxf
-```
-
-The runner enables the same reader for `import ezdxf` and `from ezdxf import readfile` inside that process, including imports in the script's helper modules. All arguments after the script name are passed to the script.
-
-`read_lines(path)` returns a read-only, C-contiguous `float64` array with shape `(N, 2, 3)`. Each row holds the WCS start and end of a LINE directly in modelspace, in layout order. An empty selection has shape `(0, 2, 3)`. The native reader targets ASCII R12, R2007, R2010, R2013 and R2018. Binary DXF, other versions, and layouts the native reader cannot resolve use ezdxf's reader. Use `readfile` for editing or inspecting the complete document.
+fastdxf accelerates `ezdxf.readfile()` with Rust and returns an editable `ezdxf.document.Drawing`. It also extracts modelspace LINE endpoints directly into a NumPy array.
 
 ## Installation
 
@@ -34,9 +10,50 @@ Install fastdxf from PyPI with Python 3.11 or later.
 python -m pip install fastdxf
 ```
 
-Version `0.1.0rc1` provides CPython 3.12 wheels for Linux x86-64 (glibc 2.28+), Windows x86-64 and macOS 11+ on Apple silicon. If pip builds from source, you need a Rust toolchain. To install from a checkout, run `python -m pip install .`. [PyPI release files](https://pypi.org/project/fastdxf/0.1.0rc1/#files)
+The two document-loading options below are available in fastdxf 0.1.0. CPython 3.12 wheels target Linux x86-64 (glibc 2.28+), Windows x86-64 and macOS 11+ on Apple silicon. Source builds require Rust. To install from a checkout, run `python -m pip install .`. [PyPI release files](https://pypi.org/project/fastdxf/#files)
 
-Maintainers can rehearse a release or publish a tagged build. [Release instructions](https://github.com/monozukuri-ai/fastdxf/blob/main/docs/releasing.md)
+## Run an existing ezdxf script
+
+Use the module runner to launch the script with its existing imports.
+
+```bash
+python -m fastdxf edit.py input.dxf output.dxf
+```
+
+Inside that process, `import ezdxf`, `from ezdxf import readfile` and `from ezdxf.filemanagement import readfile` use the accelerated reader, including in the script's helper modules. Arguments after the script name are passed to the script.
+
+Alternatively, change the import to `import fastdxf as ezdxf` and run the script with the usual `python edit.py` command.
+
+```python
+import fastdxf as ezdxf
+from ezdxf.math import Vec3
+
+doc = ezdxf.readfile("drawing.dxf")
+doc.modelspace().add_line(Vec3(0, 0), Vec3(3, 4))
+doc.saveas("edited.dxf")
+```
+
+Both options use the Rust document reader with ezdxf 1.4.5 for ASCII R12, R2007, R2010, R2013 and R2018. Binary DXF, other ezdxf or DXF versions, and encodings, error handlers or structures outside the native reader use the installed ezdxf reader. Queries, edits and saves use ezdxf's own document and entity classes. Use the usual `ezdxf.*` imports for submodules.
+
+## Document loading performance
+
+| Mixed drawing | ezdxf read | fastdxf read (import / runner) | Full script speedup (import / runner) |
+|---|---:|---:|---:|
+| R2010, 7.54 MB | 1,822 ms | 1,239 / 1,242 ms | 1.22× / 1.20× |
+| R2018, 2.17 MB | 375 ms | 251 / 246 ms | 1.16× / 1.16× |
+
+The full script starts Python, reads the drawing, queries and edits a modelspace LINE, saves the file, and exits. The PR10 wheel measurements use the median of six rotated trials on Linux x86-64 with CPython 3.12.3 and ezdxf 1.4.5 with C extensions. All edited files matched the official ezdxf output byte for byte. [Benchmark inputs, wheel hash and timings](https://github.com/monozukuri-ai/fastdxf/blob/eff3b9c/docs/document-benchmark.ja.md#pr10-の無編集起動)
+
+## Extract LINE endpoints
+
+```python
+import fastdxf
+
+segments = fastdxf.read_lines("drawing.dxf")
+starts, ends = segments[:, 0], segments[:, 1]
+```
+
+`read_lines(path)` returns a read-only, C-contiguous `float64` array with shape `(N, 2, 3)`. Each row holds the WCS start and end of a LINE directly in modelspace, in layout order. An empty selection has shape `(0, 2, 3)`. The native LINE reader targets the same five ASCII DXF versions. Binary DXF, other versions, and layouts it cannot resolve use ezdxf's reader.
 
 ## LINE extraction performance
 
@@ -46,3 +63,5 @@ Maintainers can rehearse a release or publish a tagged build. [Release instructi
 | R2018, 2.17 MB | 2,039 | 8.68 ms | 189.17 ms | 21.80× |
 
 These are the PR3 release-wheel measurements on Linux x86-64, Core i9-13900H, CPython 3.12.3 and ezdxf 1.4.5 with C extensions. Times cover opening the file through returning the NumPy array, using one warm-up and the median of five rotated trials. The indexed iterdxf measurement includes building the index. All methods matched the ordered endpoint bits from ezdxf. [Benchmark details and reproduction](https://github.com/monozukuri-ai/fastdxf/blob/a8898803f6f4635f45ca94247818170bd764fffa/docs/wheel-benchmark.ja.md)
+
+Maintainers can rehearse a release or publish a tagged build. [Release instructions](https://github.com/monozukuri-ai/fastdxf/blob/main/docs/releasing.md)

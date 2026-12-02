@@ -5,7 +5,7 @@ build-backend = "maturin"
 [project]
 name = "fastdxf"
 dynamic = ["version"]
-description = "An ezdxf-compatible Python interface with Rust-accelerated geometry extraction"
+description = "Rust-accelerated DXF document loading and NumPy LINE extraction for ezdxf"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["ezdxf>=1.4.5,<2", "numpy>=1.23.5"]
