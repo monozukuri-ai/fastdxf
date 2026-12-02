@@ -7,9 +7,11 @@ import platform
 import subprocess
 import sys
 import tempfile
+from importlib.metadata import distribution
 from pathlib import Path
 from statistics import median
 from time import perf_counter_ns
+from urllib.parse import urlsplit
 
 import ezdxf
 import numpy as np
@@ -36,6 +38,15 @@ def reader(name):
 def file_sha256(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def installed_wheel_sha256():
+    provenance = json.loads(
+        distribution("fastdxf").read_text("direct_url.json") or "{}"
+    )
+    if urlsplit(provenance.get("url", "")).path.endswith(".whl"):
+        return provenance["archive_info"].get("hashes", {}).get("sha256")
+    return None
 
 
 def array_sha256(coords):
@@ -168,6 +179,7 @@ def benchmark(paths, repeats, scale):
                 "ezdxf_c_extensions": USE_C_EXT,
                 "numpy": np.__version__,
                 "fastdxf": fastdxf.__version__,
+                "wheel_sha256": installed_wheel_sha256(),
                 "native_extension_sha256": file_sha256(Path(_native.__file__)),
             },
             "repeats": repeats,

@@ -8,18 +8,17 @@ import subprocess
 import sys
 import tempfile
 from contextlib import ExitStack
-from importlib.metadata import distribution, version
+from importlib.metadata import version
 from pathlib import Path
 from statistics import median
 from time import perf_counter_ns
 from unittest.mock import patch
-from urllib.parse import urlsplit
 
 import ezdxf
 from compare_lines import load_stage_timings
 from ezdxf.acc import USE_C_EXT
 from ezdxf.document import Drawing
-from wheel_benchmark import file_sha256, process_memory
+from wheel_benchmark import file_sha256, installed_wheel_sha256, process_memory
 
 HERE = Path(__file__).resolve().parent
 
@@ -221,11 +220,6 @@ def measure(path, work, commands, repeats):
 def benchmark(paths, repeats, prototype=False, runner=False):
     from fastdxf import _native
 
-    dist = distribution("fastdxf")
-    provenance = json.loads(dist.read_text("direct_url.json") or "{}")
-    wheel_hash = None
-    if urlsplit(provenance.get("url", "")).path.endswith(".whl"):
-        wheel_hash = provenance["archive_info"].get("hashes", {}).get("sha256")
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
         (work / "ezdxf.ini").write_text(
@@ -278,9 +272,9 @@ def benchmark(paths, repeats, prototype=False, runner=False):
                 "python": platform.python_version(),
                 "ezdxf": ezdxf.__version__,
                 "ezdxf_c_extensions": USE_C_EXT,
-                "fastdxf": dist.version,
+                "fastdxf": version("fastdxf"),
                 "numpy": version("numpy"),
-                "wheel_sha256": wheel_hash,
+                "wheel_sha256": installed_wheel_sha256(),
                 "native_extension_sha256": file_sha256(Path(_native.__file__)),
             },
             "repeats": repeats,

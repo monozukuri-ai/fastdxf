@@ -8,13 +8,29 @@ Register a pending Trusted Publisher in your PyPI account for project `fastdxf`,
 
 ## Rehearse and publish
 
-1. Set `workspace.package.version` in `Cargo.toml` and update `Cargo.lock` with `cargo update --workspace`. Merge the intended release changes.
-2. To rehearse on demand, run `gh workflow run release.yml --ref main` and inspect the bundle in that run. To verify downloaded files, run `sha256sum -c ../SHA256SUMS` from its `dist/` directory.
-3. Tag the intended commit with `v` followed by the exact Cargo version. For the current candidate, the Git tag is `v0.1.0-rc.1` and the Python version is `0.1.0rc1`.
+1. Set `workspace.package.version` in `Cargo.toml` and update `Cargo.lock` with `cargo update --workspace`. Open the release PR. Each wheel job starts a fresh environment and lets pip resolve the wheel's dependencies. The suite exercises both the import alias and the script runner. Linux also uploads the generated LINE and document timings as `benchmark-reports-linux-x86_64`.
+2. For 0.1.0, qualify the Linux wheel from the candidate's CI run against real drawings A and B using the commands below. Record the commit, run URL, wheel SHA-256 and results in the release PR. After merging, an on-demand rehearsal is available with `gh workflow run release.yml --ref main`.
+3. Tag the intended merged commit with `v` followed by the exact Cargo version. For 0.1.0 the Git tag is `v0.1.0` and the Python version is `0.1.0`.
 
 ```bash
-git tag -a v0.1.0-rc.1 <release-commit> -m "fastdxf 0.1.0rc1"
-git push origin refs/tags/v0.1.0-rc.1
+git tag -a v0.1.0 <release-commit> -m "fastdxf 0.1.0"
+git push origin refs/tags/v0.1.0
 ```
 
 The tag run builds and tests its own distributions, uploads them to PyPI, verifies their published SHA-256 digests, then attaches the same four files and `SHA256SUMS` to a GitHub Release. Candidates are marked as prereleases. After a partial upload, use **Re-run failed jobs** on the original run to reuse the qualified bytes. The workflow resumes missing uploads and stops on conflicting digests.
+
+## Qualify the candidate on the real drawings
+
+From the candidate checkout on Linux x86-64 with CPython 3.12, download the release bundle from the successful run. Verify its manifest and select the Linux wheel.
+
+```bash
+work=$(mktemp -d)
+gh run download "$RUN_ID" -n release-bundle -D "$work/bundle"
+(cd "$work/bundle/dist" && sha256sum -c ../SHA256SUMS)
+mkdir "$work/wheel"
+cp "$work"/bundle/dist/*manylinux_2_28_x86_64.whl "$work/wheel/"
+OPENBLAS_NUM_THREADS=1 python3.12 scripts/check_wheel.py "$work/wheel" \
+    --benchmark /path/to/real-A.dxf /path/to/real-B.dxf --report-dir "$work/reports"
+```
+
+Both JSON reports identify the installed wheel by SHA-256. For each real drawing, the thresholds are 1.30× for editable reads and 1.10× for the complete edit/save script in both modes, and 5× for LINE extraction against the faster of the two iterdxf readers. Document checks compare saved bytes and reload the edit in official ezdxf. LINE checks compare ordered endpoint bits. [Benchmark protocol](document-benchmark.ja.md)
