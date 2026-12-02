@@ -6,25 +6,30 @@ permissions:
 
 jobs:
   wheel:
-    name: ${{ matrix.name }}
+    name: CPython 3.${{ matrix.minor }} / ${{ matrix.platform.os }} (${{ matrix.platform.arch }})
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: wheel, os: ubuntu-latest, arch: x64, interpreter: python3.12, benchmark: '--benchmark --report-dir reports' }
-          - { name: Windows x64 wheel, os: windows-2025, arch: x64, interpreter: python }
-          - { name: macOS arm64 wheel, os: macos-15, arch: arm64, interpreter: python }
-    runs-on: ${{ matrix.os }}
+        minor: [12, 13]
+        platform:
+          - { os: ubuntu-latest, arch: x64 }
+          - { os: ubuntu-24.04-arm, arch: arm64 }
+          - { os: windows-2025, arch: x64 }
+          - { os: windows-11-arm, arch: arm64 }
+          - { os: macos-15, arch: arm64 }
+    runs-on: ${{ matrix.platform.os }}
+    env:
+      BENCHMARK_ARGS: ${{ matrix.platform.os == 'ubuntu-latest' && matrix.minor == 12 && '--benchmark --report-dir reports' || '' }}
     steps:
       - uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
-          architecture: ${{ matrix.arch }}
+          python-version: 3.${{ matrix.minor }}
+          architecture: ${{ matrix.platform.arch }}
       - name: Check the Rust workspace
-        if: runner.os == 'Linux'
+        if: env.BENCHMARK_ARGS != ''
         run: |
           cargo fmt --all --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
@@ -33,19 +38,19 @@ jobs:
         with:
           maturin-version: v1.11.5
           manylinux: '2_28'
-          args: --release --locked --out dist --interpreter ${{ matrix.interpreter }}
+          args: --release --locked --out dist --interpreter ${{ runner.os == 'Linux' && format('python3.{0}', matrix.minor) || 'python' }}
       - name: Test the installed wheel outside the checkout
         env:
           OPENBLAS_NUM_THREADS: "1"
-        run: python scripts/check_wheel.py dist ${{ matrix.benchmark }}
+        run: python scripts/check_wheel.py dist ${{ env.BENCHMARK_ARGS }}
       - uses: actions/upload-artifact@v7
-        if: runner.os == 'Linux' && !cancelled()
+        if: env.BENCHMARK_ARGS != '' && !cancelled()
         with:
           name: benchmark-reports-linux-x86_64
           path: reports/*.json
       - uses: actions/upload-artifact@v7
         with:
-          name: fastdxf-cp312-${{ runner.os }}-${{ runner.arch }}
+          name: fastdxf-cp3${{ matrix.minor }}-${{ runner.os }}-${{ runner.arch }}
           path: dist/*.whl
           if-no-files-found: error
 

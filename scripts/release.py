@@ -7,11 +7,13 @@ import os
 import re
 import shutil
 import subprocess
+import tarfile
 import time
 import tomllib
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import urlopen
+from zipfile import ZipFile
 
 BUNDLE = Path("bundle")
 DIST = BUNDLE / "dist"
@@ -38,6 +40,27 @@ def release_identity(cargo_version, tag):
     return expected_tag, str(version), version.is_prerelease
 
 
+def check_license(path, version, metadata):
+    if metadata.get("license_expression") != "MIT" or "LICENSE" not in (
+        metadata.get("license_files") or []
+    ):
+        raise ValueError(f"Missing MIT license metadata in {path.name}")
+    if path.suffix == ".whl":
+        with ZipFile(path) as archive:
+            data = archive.read(f"fastdxf-{version}.dist-info/licenses/LICENSE")
+    else:
+        with tarfile.open(path, "r:gz") as archive:
+            member = archive.getmember(f"fastdxf-{version}/LICENSE")
+            if not member.isfile():
+                raise ValueError(f"Expected a regular LICENSE file in {path.name}")
+            data = archive.extractfile(member).read()
+    if (
+        data.decode("utf-8").splitlines()
+        != Path("LICENSE").read_text(encoding="utf-8").splitlines()
+    ):
+        raise ValueError(f"License text differs from the repository in {path.name}")
+
+
 def collect():
     from twine.package import PackageFile
 
@@ -46,16 +69,25 @@ def collect():
         cargo["workspace"]["package"]["version"], os.environ.get("RELEASE_TAG")
     )
     name = "fastdxf-" + re.escape(version)
-    wheel = name + "-cp312-cp312-"
-    expected = {
-        "fastdxf-cp312-Linux-X64": wheel + r"manylinux_2_28_x86_64\.whl",
-        "fastdxf-cp312-Windows-X64": wheel + r"win_amd64\.whl",
-        "fastdxf-cp312-macOS-ARM64": wheel + r"macosx_\d+_\d+_arm64\.whl",
-        "fastdxf-sdist": name + r"\.tar\.gz",
+    platforms = {
+        "Linux-X64": r"manylinux_2_28_x86_64",
+        "Linux-ARM64": r"manylinux_2_28_aarch64",
+        "Windows-X64": r"win_amd64",
+        "Windows-ARM64": r"win_arm64",
+        "macOS-ARM64": r"macosx_\d+_\d+_arm64",
     }
+    expected = {
+        f"fastdxf-{abi}-{platform}": rf"{name}-{abi}-{abi}-{pattern}\.whl"
+        for abi in ("cp312", "cp313")
+        for platform, pattern in platforms.items()
+    }
+    expected["fastdxf-sdist"] = name + r"\.tar\.gz"
     artifacts = Path("artifacts")
-    if {entry.name for entry in artifacts.iterdir()} != expected.keys():
-        raise ValueError("Expected three platform artifacts and one source artifact")
+    received = {entry.name for entry in artifacts.iterdir()}
+    if received != expected.keys():
+        raise ValueError(
+            f"Release artifact set differs: {sorted(received ^ expected.keys())}"
+        )
     files = []
     for folder, pattern in expected.items():
         entries = list((artifacts / folder).iterdir())
@@ -69,6 +101,7 @@ def collect():
         metadata = PackageFile.from_filename(str(path), comment=None).metadata
         if (metadata["name"], metadata["version"]) != ("fastdxf", version):
             raise ValueError(f"Incorrect package identity inside {path.name}")
+        check_license(path, version, metadata)
         files.append(path)
     DIST.mkdir(parents=True)
     for source in files:

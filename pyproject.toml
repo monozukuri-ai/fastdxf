@@ -1,5 +1,5 @@
 [build-system]
-requires = ["maturin>=1.9,<2"]
+requires = ["maturin>=1.9.3,<2"]
 build-backend = "maturin"
 
 [project]
@@ -7,6 +7,8 @@ name = "fastdxf"
 dynamic = ["version"]
 description = "Rust-accelerated DXF document loading and NumPy LINE extraction for ezdxf"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = ["ezdxf>=1.4.5,<2", "numpy>=1.23.5"]
 
