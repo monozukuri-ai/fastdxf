@@ -75,18 +75,31 @@ def probe(method, path):
         upstream_calls += 1
         return upstream(*args, **kwargs)
 
-    with (
-        patch.object(ezdxf, "readfile", observed),
-        patch.object(ezdxf.filemanagement, "readfile", observed),
-        load_stage_timings() as stages,
-        ExitStack() as probes,
-    ):
-        native_calls = 0
-        if method == "fastdxf":
-            import fastdxf as api
+    api = ezdxf
+    with load_stage_timings() as stages, ExitStack() as probes:
+        if method == "runner":
+            import fastdxf
 
-            if hasattr(api._native, "_parse_tags"):
-                native_parse = api._native._parse_tags
+            if (
+                ezdxf.readfile is not fastdxf.readfile
+                or ezdxf.filemanagement.readfile is not fastdxf.readfile
+            ):
+                raise ValueError("runner did not install the document reader")
+            upstream = fastdxf._upstream_readfile
+            probes.enter_context(patch.object(fastdxf, "_upstream_readfile", observed))
+        else:
+            probes.enter_context(patch.object(ezdxf, "readfile", observed))
+            probes.enter_context(
+                patch.object(ezdxf.filemanagement, "readfile", observed)
+            )
+        native_calls = 0
+        if method in ("fastdxf", "runner"):
+            import fastdxf
+
+            if method == "fastdxf":
+                api = fastdxf
+            if hasattr(fastdxf._native, "_parse_tags"):
+                native_parse = fastdxf._native._parse_tags
 
                 def observed_parse(data):
                     nonlocal native_calls
@@ -94,10 +107,8 @@ def probe(method, path):
                     return native_parse(data)
 
                 probes.enter_context(
-                    patch.object(api._native, "_parse_tags", observed_parse)
+                    patch.object(fastdxf._native, "_parse_tags", observed_parse)
                 )
-        else:
-            api = ezdxf
         rss, _ = process_memory()
         doc = api.readfile(path)
         _, peak = process_memory()
@@ -127,7 +138,7 @@ def verify_output(path, expected_digest, handle, end):
     return digest
 
 
-def measure(path, work, scripts, repeats):
+def measure(path, work, commands, repeats):
     original = ezdxf.readfile(path).modelspace().query("LINE").first
     if original is None:
         raise ValueError(f"{path.name}: the edit workload requires a modelspace LINE")
@@ -142,21 +153,23 @@ def measure(path, work, scripts, repeats):
         "EZDXF_CONFIG_FILE": str(work / "ezdxf.ini"),
     }
     methods = {}
-    for name in scripts:
+    for name, command in commands.items():
+        # Launch the diagnostic script with the same interpreter and runner flags.
         output = subprocess.check_output(
-            [sys.executable, __file__, "--probe", name, path], env=env, cwd=work
+            [*command[:-1], __file__, "--probe", name, path], env=env, cwd=work
         )
         methods[name] = {**json.loads(output), "trials_ms": []}
 
     expected_digest = None
+    names = list(commands)
     for trial in range(repeats + 1):
-        order = scripts if trial % 2 == 0 else reversed(scripts)
-        for name in order:
+        start_index = trial % len(names)
+        for name in names[start_index:] + names[:start_index]:
             with tempfile.TemporaryDirectory(dir=work) as directory:
                 output = Path(directory) / "edited.dxf"
                 start = perf_counter_ns()
                 times = subprocess.check_output(
-                    [sys.executable, scripts[name], path, output],
+                    [*commands[name], path, output],
                     cwd=directory,
                     env=env,
                 )
@@ -185,22 +198,27 @@ def measure(path, work, scripts, repeats):
         stats["median_ms"] = {
             stage: median(sample[stage] for sample in samples) for stage in samples[0]
         }
-    candidate = next(name for name in scripts if name != "ezdxf")
+
+    def ratio(candidate):
+        return {
+            stage: methods["ezdxf"]["median_ms"][stage]
+            / methods[candidate]["median_ms"][stage]
+            for stage in ("read", "process")
+        }
+
+    candidate = "prototype" if "prototype" in commands else "fastdxf"
     return {
         "file": path.name,
         "input_sha256": file_sha256(path),
         "input_bytes": path.stat().st_size,
         "saved_sha256": expected_digest,
         "methods": methods,
-        "observed_ratio": {
-            stage: methods["ezdxf"]["median_ms"][stage]
-            / methods[candidate]["median_ms"][stage]
-            for stage in ("read", "process")
-        },
+        "observed_ratio": ratio(candidate),
+        **({"runner_ratio": ratio("runner")} if "runner" in commands else {}),
     }
 
 
-def benchmark(paths, repeats, prototype=False):
+def benchmark(paths, repeats, prototype=False, runner=False):
     from fastdxf import _native
 
     dist = distribution("fastdxf")
@@ -233,6 +251,9 @@ def benchmark(paths, repeats, prototype=False):
                 else source.replace("import ezdxf\n", candidate_import + "\n")
             )
             script.write_text(text)
+        commands = {name: [sys.executable, script] for name, script in scripts.items()}
+        if runner:
+            commands["runner"] = [sys.executable, "-m", "fastdxf", scripts["ezdxf"]]
         public = work / "mixed_r2010.dxf"
         small = work / "small_r2010.dxf"
         binary = work / "binary_r2010.dxf"
@@ -244,7 +265,7 @@ def benchmark(paths, repeats, prototype=False):
             drawings.append(binary)
         results = []
         for path in [*drawings, *paths]:
-            result = measure(path, work, scripts, repeats)
+            result = measure(path, work, commands, repeats)
             if prototype:
                 from prototype_tags import verify_tags
 
@@ -282,6 +303,16 @@ if __name__ == "__main__":
             help="require the public Rust reader and this speedup on the mixed and additional drawings",
         )
         parser.add_argument(
+            "--runner",
+            action="store_true",
+            help="also execute the unmodified official script with python -m fastdxf",
+        )
+        parser.add_argument(
+            "--min-process-speedup",
+            type=float,
+            help="require this end-to-end speedup for each candidate on the mixed and additional drawings",
+        )
+        parser.add_argument(
             "--prototype",
             action="store_true",
             help="compare the private ASCII compiled-tag reader",
@@ -289,28 +320,43 @@ if __name__ == "__main__":
         args = parser.parse_args()
         if args.repeats < 1:
             parser.error("--repeats must be positive")
-        if args.min_read_speedup is not None and (
-            args.prototype or not 0 < args.min_read_speedup < float("inf")
-        ):
-            parser.error(
-                "--min-read-speedup requires a finite positive public-reader threshold"
-            )
+        if args.runner and args.prototype:
+            parser.error("--runner requires the public reader")
+        for threshold in (args.min_read_speedup, args.min_process_speedup):
+            if threshold is not None and (
+                args.prototype or not 0 < threshold < float("inf")
+            ):
+                parser.error(
+                    "speedup thresholds must be finite and positive and require the public reader"
+                )
         report = benchmark(
-            [p.absolute() for p in args.paths], args.repeats, args.prototype
+            [p.absolute() for p in args.paths],
+            args.repeats,
+            args.prototype,
+            args.runner,
         )
         print(json.dumps(report, indent=2))
-        if args.min_read_speedup is not None:
+        if args.min_read_speedup is not None or args.min_process_speedup is not None:
             mixed, small, binary, *extra = report["drawings"]
-            for drawing in (mixed, *extra):
+            candidates = {"fastdxf": "observed_ratio"}
+            if args.runner:
+                candidates["runner"] = "runner_ratio"
+            for name, ratios in candidates.items():
+                for drawing in (mixed, *extra):
+                    if drawing["methods"][name]["route"] != "rust_sections":
+                        raise SystemExit(f"{drawing['file']}: {name} did not use Rust")
+                    for stage, limit in (
+                        ("read", args.min_read_speedup),
+                        ("process", args.min_process_speedup),
+                    ):
+                        if limit is not None and drawing[ratios][stage] < limit:
+                            raise SystemExit(
+                                f"{drawing['file']}: {name} {stage} speedup below {limit}"
+                            )
                 if (
-                    drawing["methods"]["fastdxf"]["route"] != "rust_sections"
-                    or drawing["observed_ratio"]["read"] < args.min_read_speedup
+                    small["methods"][name]["route"] != "rust_sections"
+                    or binary["methods"][name]["route"] != "upstream"
                 ):
                     raise SystemExit(
-                        f"{drawing['file']}: native read speedup below requirement"
+                        f"Unexpected reader for {name} small ASCII or binary control"
                     )
-            if (
-                small["methods"]["fastdxf"]["route"] != "rust_sections"
-                or binary["methods"]["fastdxf"]["route"] != "upstream"
-            ):
-                raise SystemExit("Unexpected reader for small ASCII or binary control")

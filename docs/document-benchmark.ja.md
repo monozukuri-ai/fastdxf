@@ -108,3 +108,24 @@ ezdxf 1.4.5 のソースツリーにある DXF 103件と実図面 A・B を使�
 OPENBLAS_NUM_THREADS=1 python benchmarks/compare_documents.py --min-read-speedup 1.30 real-A.dxf real-B.dxf
 PYTHONHASHSEED=0 python benchmarks/check_readfile_corpus.py /path/to/ezdxf-1.4.5 real-A.dxf real-B.dxf
 ```
+
+## PR10 の無編集起動
+
+`python -m fastdxf edit_drawing.py 入力.dxf 出力.dxf` は、対象プロセスの `ezdxf.readfile` と `ezdxf.filemanagement.readfile` に同じ高速読込関数を設定してからスクリプトを実行する。同じディレクトリの補助モジュールが `from ezdxf import readfile` で取得した関数もこの経路を使う。スクリプトは元の引数を受け取り、`__main__` として動く。起動時間を短くするため、配布メタデータの読込は `fastdxf.__version__` が参照された時に行う。[起動処理](../python/fastdxf/__main__.py)・[通常起動との互換テスト](../tests/test_runner.py)
+
+Linux x86-64、CPython 3.12.3、ezdxf 1.4.5（C 拡張有効）で、公式版・import 差し替え・無編集起動の3方式を比較した。公式版と無編集起動には同一のスクリプトファイルを渡した。各方式1回のウォームアップ後、実行順を交替して各6回計測した。各方式は先頭・中央・最後で2回ずつ実行される。計測値は中央値で、起動込みには Python 起動、import、図面の読込、LINE の検索・編集、保存、プロセス終了を含む。[各試行・入出力と wheel の SHA-256](../benchmarks/results/document-script-runner-linux-x86_64.json)
+
+| 図面 | 公式 起動〜終了 ms | import 差し替え ms | 無編集起動 ms | 起動込み倍率（import / 無編集） | 読込倍率（import / 無編集） |
+|---|---:|---:|---:|---:|---:|
+| A・R2010、7.54 MB | 3,583 | 2,935 | 2,996 | **1.221 / 1.196** | 1.471 / 1.468 |
+| B・R2018、2.17 MB | 918 | 788 | 791 | **1.164 / 1.159** | 1.496 / 1.525 |
+| 公開混在図面・R2010、2.13 MB | 1,379 | 1,248 | 1,226 | 1.105 / 1.125 | 1.341 / 1.363 |
+
+両方式とも実図面 A・B で読込1.30倍・起動込み1.10倍の条件を満たした。5図面の全試行で保存ファイルの SHA-256 と、公式 ezdxf で再読込した LINE のハンドル・終点が一致した。小図面では通常・import・無編集の起動込み時間が ASCII で235・230・232 ms、Binary で231・230・236 ms だった。Binary の診断では両方式とも上流関数を1回呼んだ。
+
+この PR の wheel をインストールした環境で次を実行する。引数の図面を省略すると、公開混在図面と小さい ASCII・Binary の3件を生成する。
+
+```bash
+OPENBLAS_NUM_THREADS=1 python benchmarks/compare_documents.py --runner --repeats 6 \
+    --min-read-speedup 1.30 --min-process-speedup 1.10 real-A.dxf real-B.dxf
+```

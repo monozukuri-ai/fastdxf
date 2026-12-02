@@ -24,21 +24,25 @@ def test_mixed_document_and_delegated_route(tmp_path, monkeypatch):
     assert len(doc.layout().query("LINE")) == 1
     assert doc.modelspace().query("LINE").first.get_xdata("BENCHMARK")[0].value == 0
 
-    mixed_document(path, groups=1, binary=True)
-    output = subprocess.check_output(
-        [
-            sys.executable,
-            BENCHMARKS / "compare_documents.py",
-            "--probe",
-            "fastdxf",
-            path,
-        ],
-        cwd=tmp_path,
-    )
-    report = json.loads(output)
-    assert report["route"] == "upstream"
-    assert report["upstream_readfile_calls"] == 1
-    assert report["stage_ms"]["load_and_bind_dxf_content"] > 0
+    for binary in (False, True):
+        if binary:
+            mixed_document(path, groups=1, binary=True)
+        for method, flags in (("fastdxf", []), ("runner", ["-m", "fastdxf"])):
+            output = subprocess.check_output(
+                [
+                    sys.executable,
+                    *flags,
+                    BENCHMARKS / "compare_documents.py",
+                    "--probe",
+                    method,
+                    path,
+                ],
+                cwd=tmp_path,
+            )
+            report = json.loads(output)
+            assert report["route"] == ("upstream" if binary else "rust_sections")
+            assert report["upstream_readfile_calls"] == int(binary)
+            assert report["stage_ms"]["load_and_bind_dxf_content"] > 0
 
 
 def test_saved_drawing_requires_edit_and_unchanged_geometry(tmp_path, monkeypatch):
