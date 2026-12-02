@@ -1,5 +1,6 @@
 """ezdxf's document API with a batch reader for modelspace LINE endpoints."""
 
+from functools import wraps as _wraps
 from importlib import import_module as _import_module
 from importlib.metadata import version as _version
 from os import PathLike as _PathLike
@@ -13,6 +14,18 @@ from . import _native
 
 __version__ = _version("fastdxf")
 __all__ = [name for name in dir(_ezdxf) if not name.startswith("_")] + ["read_lines"]
+_upstream_readfile = _ezdxf.readfile
+
+
+@_wraps(_upstream_readfile, assigned=("__doc__", "__annotations__"))
+def readfile(filename, encoding=None, errors="surrogateescape"):
+    if _ezdxf.__version__ == "1.4.5":
+        from ._document import try_readfile
+
+        drawing = try_readfile(str(filename), encoding, errors)
+        if drawing is not None:
+            return drawing
+    return _upstream_readfile(filename, encoding, errors)
 
 
 def __getattr__(name):

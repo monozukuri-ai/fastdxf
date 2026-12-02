@@ -7,6 +7,7 @@ import platform
 import subprocess
 import sys
 import tempfile
+from contextlib import ExitStack
 from importlib.metadata import distribution, version
 from pathlib import Path
 from statistics import median
@@ -78,9 +79,23 @@ def probe(method, path):
         patch.object(ezdxf, "readfile", observed),
         patch.object(ezdxf.filemanagement, "readfile", observed),
         load_stage_timings() as stages,
+        ExitStack() as probes,
     ):
+        native_calls = 0
         if method == "fastdxf":
             import fastdxf as api
+
+            if hasattr(api._native, "_parse_tags"):
+                native_parse = api._native._parse_tags
+
+                def observed_parse(data):
+                    nonlocal native_calls
+                    native_calls += 1
+                    return native_parse(data)
+
+                probes.enter_context(
+                    patch.object(api._native, "_parse_tags", observed_parse)
+                )
         else:
             api = ezdxf
         rss, _ = process_memory()
@@ -88,8 +103,11 @@ def probe(method, path):
         _, peak = process_memory()
     if type(doc) is not Drawing:
         raise ValueError(f"{method} did not return ezdxf.document.Drawing")
+    route = "upstream" if upstream_calls else "unverified"
+    if not upstream_calls and native_calls == 1:
+        route = "rust_sections"
     return {
-        "route": "upstream" if upstream_calls else "unverified",
+        "route": route,
         "upstream_readfile_calls": upstream_calls,
         "stage_ms": {name: seconds * 1000 for name, seconds in stages.items()},
         "rss_before_read_bytes": rss,
@@ -259,6 +277,11 @@ if __name__ == "__main__":
         )
         parser.add_argument("--repeats", type=int, default=5)
         parser.add_argument(
+            "--min-read-speedup",
+            type=float,
+            help="require the public Rust reader and this speedup on the mixed and additional drawings",
+        )
+        parser.add_argument(
             "--prototype",
             action="store_true",
             help="compare the private ASCII compiled-tag reader",
@@ -266,11 +289,28 @@ if __name__ == "__main__":
         args = parser.parse_args()
         if args.repeats < 1:
             parser.error("--repeats must be positive")
-        print(
-            json.dumps(
-                benchmark(
-                    [p.absolute() for p in args.paths], args.repeats, args.prototype
-                ),
-                indent=2,
+        if args.min_read_speedup is not None and (
+            args.prototype or not 0 < args.min_read_speedup < float("inf")
+        ):
+            parser.error(
+                "--min-read-speedup requires a finite positive public-reader threshold"
             )
+        report = benchmark(
+            [p.absolute() for p in args.paths], args.repeats, args.prototype
         )
+        print(json.dumps(report, indent=2))
+        if args.min_read_speedup is not None:
+            mixed, small, binary, *extra = report["drawings"]
+            for drawing in (mixed, *extra):
+                if (
+                    drawing["methods"]["fastdxf"]["route"] != "rust_sections"
+                    or drawing["observed_ratio"]["read"] < args.min_read_speedup
+                ):
+                    raise SystemExit(
+                        f"{drawing['file']}: native read speedup below requirement"
+                    )
+            if (
+                small["methods"]["fastdxf"]["route"] != "rust_sections"
+                or binary["methods"]["fastdxf"]["route"] != "upstream"
+            ):
+                raise SystemExit("Unexpected reader for small ASCII or binary control")

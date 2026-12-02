@@ -1,5 +1,7 @@
 """Compatibility checks against the public ezdxf API, run on an installed wheel."""
 
+from inspect import signature
+
 import ezdxf
 import fastdxf
 import numpy as np
@@ -18,7 +20,7 @@ def test_readfile_and_new_preserve_document_behavior(tmp_path):
     assert recover is upstream_recover
     assert fastdxf.read is ezdxf.read
     assert fastdxf.new is ezdxf.new
-    assert fastdxf.readfile is ezdxf.readfile
+    assert signature(fastdxf.readfile) == signature(ezdxf.readfile)
     assert fastdxf.DXFStructureError is ezdxf.DXFStructureError
     drawing = fastdxf.new("R2010")
     line = drawing.modelspace().add_line((1, 2), (3, 4))
