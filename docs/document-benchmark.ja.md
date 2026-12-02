@@ -66,3 +66,45 @@ maturin build --release --locked --interpreter python --out "$wheel_dir"
 python -m pip install --force-reinstall --no-deps "$wheel_dir"/fastdxf-*.whl
 OPENBLAS_NUM_THREADS=1 python benchmarks/compare_documents.py --prototype > compiled-tags.json
 ```
+
+## PR9 の公開 readfile
+
+`import fastdxf as ezdxf` で読み込むと、Rust が ASCII のタグを復号してセクションとレコードの境界を求める。ENTITIES などの図形レコードは、ezdxf がその図形を構築するときに Python タグへ変換する。HEADER、ACDSDATA、未知のセクションには ezdxf のタグ列を渡す。ハンドル登録・参照解決・編集・保存には ezdxf 1.4.5 を使う。Binary、対象外の版や文字コード、Rust で確定できない構造は元の `ezdxf.readfile` で読み込む。[公開関数](../python/fastdxf/__init__.py)・[セクションの構築](../crates/fastdxf-python/src/compiled.rs)
+
+PR7 と同じ環境で、release ビルドした開発 wheel をインストールし、公式版と交替で各5回測定した。読込時間は編集可能な Drawing が返るまで、全体時間は import から編集・保存を経てプロセスが終了するまでを含む。単位はミリ秒。実図面 A・B と公開混在図面はすべて Rust 経路を通り、全試行で保存 DXF の SHA-256 と公式版で再読込した編集結果が一致した。[各試行・入力・wheel の SHA-256](../benchmarks/results/document-public-readfile-linux-x86_64.json)
+
+| 図面 | 公式読込 | fastdxf 読込 | 読込倍率 | 公式 起動〜終了 | fastdxf 起動〜終了 | 全体倍率 |
+|---|---:|---:|---:|---:|---:|---:|
+| A・R2010 | 1,502 | 1,062 | **1.414** | 2,984 | 2,513 | 1.1875 |
+| B・R2018 | 298 | 203 | **1.469** | 742 | 674 | 1.0997 |
+| 公開混在図面・R2010 | 532 | 372 | **1.431** | 1,240 | 1,061 | 1.1686 |
+
+実図面2件は PR9 の読込基準1.30倍を満たした。別プロセスで読込直後に観測したピーク RSS は、公式版と fastdxf で A が 117.9 / 126.4 MiB、B が 70.1 / 71.8 MiB。起動込みでは B が正式版の1.10倍にわずかに届いておらず、PR10 で import 差し替えと無編集起動の両方を判定する。小さい Binary の診断では上流関数が1回呼ばれた。
+
+### 図面ごとの互換照合
+
+ezdxf 1.4.5 のソースツリーにある DXF 103件と実図面 A・B を使用した。各入力について全レイアウト・ブロックの図形順、EntityDB の型・ハンドル・所有者、レイヤーを読込直後に照合した。既存のモデル空間 LINE の終点を変更し、LINE のない図面には1本追加した。保存時に ezdxf のテスト用固定メタデータ設定を使い、出力全体のハッシュと公式版で再読込した終点を照合した。[上流サンプルのリビジョン](https://github.com/mozman/ezdxf/tree/84ae31976940f99e6d5f4d3b2e9131da02b574fe)・[照合スクリプト](../benchmarks/check_readfile_corpus.py)
+
+| 入力 DXF 版 | Rust 保存・再読込一致 | 委譲 保存・再読込一致 | Rust 読込例外一致 | 委譲 読込例外一致 | 委譲 保存例外一致 |
+|---|---:|---:|---:|---:|---:|
+| AC1003 | 0 | 0 | 0 | 1 | 0 |
+| AC1006 | 0 | 1 | 0 | 0 | 0 |
+| AC1009（R12） | 7 | 1 | 2 | 1 | 0 |
+| AC1012 | 0 | 2 | 0 | 0 | 1 |
+| AC1014 | 0 | 2 | 0 | 0 | 0 |
+| AC1015 | 0 | 6 | 0 | 0 | 0 |
+| AC1018 | 0 | 2 | 0 | 0 | 0 |
+| AC1021（R2007） | 6 | 0 | 0 | 0 | 0 |
+| AC1024（R2010） | 4 | 0 | 0 | 0 | 0 |
+| AC1027（R2013） | 46 | 0 | 0 | 0 | 0 |
+| AC1032（R2018） | 22 | 0 | 1 | 0 | 0 |
+| **合計** | **85** | **14** | **3** | **2** | **1** |
+
+105件中100件で読込に成功し、99件は編集・保存・再読込も一致した。残る1件は上流の破損サンプル `duplicate_handles.dxf` で、楕円の軸比が範囲外のため双方とも保存時に同じ例外を返した。読込失敗5件でも例外の型・引数・ファイル名が一致した。wheel のテストでは対象5版の生成図面、日本語名・CP932、異常系、公開混在図面2件も検証する。[互換テスト](../tests/test_public_readfile.py)・[対象5版と公開図面](../tests/test_compiled_tags.py)
+
+上記のビルド手順でこの PR の wheel をインストールしてから実行する。ベンチマークは引数なしでも公開混在図面と ASCII・Binary の小図面を測定する。
+
+```bash
+OPENBLAS_NUM_THREADS=1 python benchmarks/compare_documents.py --min-read-speedup 1.30 real-A.dxf real-B.dxf
+PYTHONHASHSEED=0 python benchmarks/check_readfile_corpus.py /path/to/ezdxf-1.4.5 real-A.dxf real-B.dxf
+```

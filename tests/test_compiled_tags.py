@@ -4,6 +4,7 @@ from pathlib import Path
 from struct import pack
 
 import ezdxf
+import fastdxf
 import pytest
 from ezdxf.document import Drawing
 from ezdxf.lldxf import types
@@ -55,7 +56,8 @@ def test_all_group_codes_match_upstream():
 
 
 @pytest.mark.parametrize("version", ["R12", "R2007", "R2010", "R2013", "R2018"])
-def test_editable_document(version, tmp_path):
+@pytest.mark.parametrize("reader", [_document.readfile, fastdxf.readfile])
+def test_editable_document(reader, version, tmp_path, monkeypatch):
     path = tmp_path / "入力.dxf"
     out = tmp_path / "出力.dxf"
     doc = ezdxf.new(version)
@@ -71,7 +73,10 @@ def test_editable_document(version, tmp_path):
     doc.saveas(path)
     # Include CR-only inputs to exercise universal newline decoding on all OSes.
     path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r"))
-    loaded = _document.readfile(path)
+    monkeypatch.setattr(
+        fastdxf, "_upstream_readfile", lambda *a: pytest.fail("unexpected fallback")
+    )
+    loaded = reader(path)
     assert type(loaded) is Drawing and loaded.filename == str(path)
     entity = loaded.modelspace().query("LINE").first
     assert entity.dxf.layer == "加工"
@@ -86,7 +91,7 @@ def test_editable_document(version, tmp_path):
 
 
 @pytest.mark.parametrize("name", ["wipeout_door", "wipeout_random"])
-def test_public_document_tags(name, tmp_path):
+def test_public_document_tags(name, tmp_path, monkeypatch):
     path = tmp_path / "drawing.dxf"
     fixture = Path(__file__).with_name("data") / f"{name}.dxf.gz"
     path.write_bytes(gzip.decompress(fixture.read_bytes()))
@@ -95,6 +100,12 @@ def test_public_document_tags(name, tmp_path):
         assert list(map(snapshot, _document.compiled_tags(path))) == list(
             map(snapshot, expected)
         )
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "benchmarks"))
+    from check_readfile_corpus import compare
+
+    monkeypatch.setattr(ezdxf.options, "write_fixed_meta_data_for_testing", True)
+    _, outcome = compare(path, tmp_path / "edited.dxf")
+    assert outcome == "rust_roundtrip"
 
 
 def test_prototype_declines_binary_and_other_ezdxf_versions(tmp_path, monkeypatch):
@@ -107,7 +118,8 @@ def test_prototype_declines_binary_and_other_ezdxf_versions(tmp_path, monkeypatc
         _document.readfile(path)
 
 
-def test_unmanaged_section_and_extension_dictionary_survive_edit(tmp_path):
+@pytest.mark.parametrize("reader", [_document.readfile, fastdxf.readfile])
+def test_unmanaged_section_and_extension_dictionary_survive_edit(reader, tmp_path):
     path, out = tmp_path / "in.dxf", tmp_path / "out.dxf"
     doc = ezdxf.new("R2010")
     line = doc.modelspace().add_line((0, 0), (2, 3))
@@ -118,7 +130,7 @@ def test_unmanaged_section_and_extension_dictionary_survive_edit(tmp_path):
     head, eof = source.rsplit("  0\nEOF", 1)
     section = "  0\nSECTION\n  2\nVENDOR\n  0\nEXTRA\n  1\nopaque\n  0\nENDSEC\n"
     path.write_text(head + section + "  0\nEOF" + eof, encoding="utf-8")
-    loaded = _document.readfile(path)
+    loaded = reader(path)
     loaded.modelspace().query("LINE").first.dxf.end = (8, 9, 10)
     loaded.saveas(out)
     assert section in out.read_text(encoding="utf-8")

@@ -103,3 +103,58 @@ pub fn compile(bytes: &[u8]) -> Result<Vec<(i32, Value)>, UseEzdxf> {
     }
     Ok(output)
 }
+
+/// Record boundaries for the canonical section layout. Other arrangements go
+/// through ezdxf's validator, including its warnings and recovery of stray tags.
+pub struct Section<'a> {
+    pub name: &'a [u8],
+    pub records: Vec<Range<usize>>,
+}
+
+pub fn sections<'a>(bytes: &'a [u8], tags: &[(i32, Value)]) -> Result<Vec<Section<'a>>, UseEzdxf> {
+    let mut sections = Vec::new();
+    let mut current: Option<Section<'_>> = None;
+    let mut start = 0;
+    while start < tags.len() {
+        let (0, Value::Text(kind)) = &tags[start] else {
+            return Err(UseEzdxf);
+        };
+        let mut end = start + 1;
+        while end < tags.len() && tags[end].0 != 0 {
+            // Let upstream handle Python-only numeric spellings and diagnostics.
+            if matches!(
+                tags[end].1,
+                Value::IntegerLiteral(_) | Value::FloatLiteral(_) | Value::VertexLiteral(_)
+            ) {
+                return Err(UseEzdxf);
+            }
+            end += 1;
+        }
+        let kind = &bytes[kind.clone()];
+        // Group zero is stripped by the tag compiler. Delegate unusual markers
+        // so padded SECTION/ENDSEC/EOF cannot be classified as ordinary records.
+        if !kind.is_ascii()
+            || kind.first().is_none_or(|c| *c <= b' ')
+            || kind.last().is_none_or(|c| *c <= b' ')
+        {
+            return Err(UseEzdxf);
+        }
+        match kind {
+            b"SECTION" if current.is_none() => {
+                let Some((2, Value::Text(name))) = tags[start + 1..end].first() else {
+                    return Err(UseEzdxf);
+                };
+                current = Some(Section {
+                    name: &bytes[name.clone()],
+                    records: std::iter::once(start..end).collect(),
+                });
+            }
+            b"ENDSEC" if end == start + 1 => sections.push(current.take().ok_or(UseEzdxf)?),
+            b"EOF" if current.is_none() && start + 1 == tags.len() => return Ok(sections),
+            b"SECTION" | b"ENDSEC" | b"EOF" => return Err(UseEzdxf),
+            _ => current.as_mut().ok_or(UseEzdxf)?.records.push(start..end),
+        }
+        start = end;
+    }
+    Err(UseEzdxf)
+}
