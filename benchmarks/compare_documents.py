@@ -21,7 +21,6 @@ from ezdxf.document import Drawing
 from wheel_benchmark import file_sha256, process_memory
 
 HERE = Path(__file__).resolve().parent
-METHODS = ("ezdxf", "fastdxf")
 
 
 def mixed_document(path, groups=9216, binary=False):
@@ -61,6 +60,10 @@ def mixed_document(path, groups=9216, binary=False):
 
 
 def probe(method, path):
+    if method == "prototype":
+        from prototype_tags import probe as profile_compiler
+
+        return profile_compiler(path)
     # Run only in a fresh diagnostic process. Capture fallback even when the
     # candidate caches an alias to the upstream function at import time.
     upstream = ezdxf.filemanagement.readfile
@@ -121,7 +124,7 @@ def measure(path, work, scripts, repeats):
         "EZDXF_CONFIG_FILE": str(work / "ezdxf.ini"),
     }
     methods = {}
-    for name in METHODS:
+    for name in scripts:
         output = subprocess.check_output(
             [sys.executable, __file__, "--probe", name, path], env=env, cwd=work
         )
@@ -129,7 +132,7 @@ def measure(path, work, scripts, repeats):
 
     expected_digest = None
     for trial in range(repeats + 1):
-        order = METHODS if trial % 2 == 0 else reversed(METHODS)
+        order = scripts if trial % 2 == 0 else reversed(scripts)
         for name in order:
             with tempfile.TemporaryDirectory(dir=work) as directory:
                 output = Path(directory) / "edited.dxf"
@@ -164,6 +167,7 @@ def measure(path, work, scripts, repeats):
         stats["median_ms"] = {
             stage: median(sample[stage] for sample in samples) for stage in samples[0]
         }
+    candidate = next(name for name in scripts if name != "ezdxf")
     return {
         "file": path.name,
         "input_sha256": file_sha256(path),
@@ -172,13 +176,13 @@ def measure(path, work, scripts, repeats):
         "methods": methods,
         "observed_ratio": {
             stage: methods["ezdxf"]["median_ms"][stage]
-            / methods["fastdxf"]["median_ms"][stage]
+            / methods[candidate]["median_ms"][stage]
             for stage in ("read", "process")
         },
     }
 
 
-def benchmark(paths, repeats):
+def benchmark(paths, repeats, prototype=False):
     from fastdxf import _native
 
     dist = distribution("fastdxf")
@@ -194,13 +198,21 @@ def benchmark(paths, repeats):
         source = (HERE / "edit_drawing.py").read_text()
         if source.count("import ezdxf\n") != 1:
             raise ValueError("expected exactly one ezdxf import in the workload")
-        scripts = {name: work / name / "edit_drawing.py" for name in METHODS}
+        candidate = "prototype" if prototype else "fastdxf"
+        candidate_import = (
+            "from fastdxf import _document as ezdxf"
+            if prototype
+            else "import fastdxf as ezdxf"
+        )
+        scripts = {
+            name: work / name / "edit_drawing.py" for name in ("ezdxf", candidate)
+        }
         for name, script in scripts.items():
             script.parent.mkdir()
             text = (
                 source
                 if name == "ezdxf"
-                else source.replace("import ezdxf\n", "import fastdxf as ezdxf\n")
+                else source.replace("import ezdxf\n", candidate_import + "\n")
             )
             script.write_text(text)
         public = work / "mixed_r2010.dxf"
@@ -208,7 +220,18 @@ def benchmark(paths, repeats):
         binary = work / "binary_r2010.dxf"
         mixed_document(public)
         mixed_document(small, groups=1)
-        mixed_document(binary, groups=1, binary=True)
+        drawings = [public, small]
+        if not prototype:
+            mixed_document(binary, groups=1, binary=True)
+            drawings.append(binary)
+        results = []
+        for path in [*drawings, *paths]:
+            result = measure(path, work, scripts, repeats)
+            if prototype:
+                from prototype_tags import verify_tags
+
+                result["matching_compiled_tags"] = verify_tags(path)
+            results.append(result)
         return {
             "environment": {
                 "system": platform.system(),
@@ -222,10 +245,7 @@ def benchmark(paths, repeats):
                 "native_extension_sha256": file_sha256(Path(_native.__file__)),
             },
             "repeats": repeats,
-            "drawings": [
-                measure(path, work, scripts, repeats)
-                for path in [public, small, binary, *paths]
-            ],
+            "drawings": results,
         }
 
 
@@ -238,11 +258,19 @@ if __name__ == "__main__":
             "paths", type=Path, nargs="*", help="additional DXFs with a modelspace LINE"
         )
         parser.add_argument("--repeats", type=int, default=5)
+        parser.add_argument(
+            "--prototype",
+            action="store_true",
+            help="compare the private ASCII compiled-tag reader",
+        )
         args = parser.parse_args()
         if args.repeats < 1:
             parser.error("--repeats must be positive")
         print(
             json.dumps(
-                benchmark([p.absolute() for p in args.paths], args.repeats), indent=2
+                benchmark(
+                    [p.absolute() for p in args.paths], args.repeats, args.prototype
+                ),
+                indent=2,
             )
         )

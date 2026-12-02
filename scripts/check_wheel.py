@@ -56,6 +56,12 @@ def main():
         if args.benchmark:
             run(ROOT / "benchmarks/compare_lines.py", "--wheel", "--min-speedup", "5")
             run(ROOT / "benchmarks/compare_documents.py")
+            run(
+                ROOT / "benchmarks/compare_documents.py",
+                "--prototype",
+                "--repeats",
+                "1",
+            )
 
 
 if __name__ == "__main__":
