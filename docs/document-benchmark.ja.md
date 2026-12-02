@@ -35,3 +35,34 @@ OPENBLAS_NUM_THREADS=1 python benchmarks/compare_documents.py > baseline.json
 - 最初の公式 ezdxf 出力を基準とし、各試行で保存ファイル全体の SHA-256 を照合する。ハッシュシードと ezdxf のテスト用固定メタデータ設定を両方式に適用し、保存時刻・GUID 等による揺れを抑える。計測後に毎回公式 ezdxf で開き直し、編集した LINE のハンドルと終点を入力から求めた期待値と照合する。
 - 別プロセスで読込を1回診断する。公式 `readfile` の呼出しを観測した場合は `upstream`、観測できなければ `unverified` と記録する。タグの型変換を含むセクション構築と図形の生成・登録を個別に測り、Linux では読込前 RSS と読込直後のプロセスのピーク RSS も記録する。
 - JSON の `observed_ratio` は公式 ezdxf の中央値を fastdxf の中央値で割った観測値。rc1 では両者が同じ読込関数を実行する。正式版の判定には、今後の Rust 経路の実行確認と入出力の一致も必要になる。[個別の試行・入力と出力の SHA-256](../benchmarks/results/document-rc1-linux-x86_64.json)
+
+## PR8 の ASCII タグ復号試作
+
+試作は ezdxf 1.4.5 の文字コード判定を使い、Python のテキスト読取で改行とエンコーディングを揃える。Rust は GIL を解放して全セクションを走査し、数値・頂点・バイナリ値を復号する。文字列は入力バッファ内の範囲で保持する。PyO3 が公式の `DXFTag`・`DXFVertex`・`DXFBinaryTag` を生成し、`Drawing.from_tags()` が編集可能な図面を構築する。Binary DXF や未検証の ezdxf 版は試作の入口で検出する。公開 API への接続と例外の互換処理は PR9 で扱う。[非公開の読込経路](../python/fastdxf/_document.py)・[上流のタグ変換規則](https://github.com/mozman/ezdxf/blob/v1.4.5/src/ezdxf/lldxf/tagger.py#L249-L346)
+
+PR7 と同じ Linux 環境・入力・編集スクリプトで、ローカルの release ビルドを公式 ezdxf と交替で各5回測定した。時間はミリ秒、倍率は丸める前の中央値から計算した。実図面2件は全タグのクラス・コード・値・順序が一致した。編集後の DXF は全試行で公式版と同じ SHA-256 になり、公式版で再読込した際のハンドルと終点も一致した。[全測定値・入力・wheel の SHA-256](../benchmarks/results/document-compiled-tags-linux-x86_64.json)
+
+| 図面 | 照合タグ数 | 公式読込 | 試作読込 | 読込倍率 | 公式 起動〜終了 | 試作 起動〜終了 | 全体倍率 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A・R2010 | 425,316 | 1,452 | 1,208 | 1.202 | 2,906 | 2,672 | 1.088 |
+| B・R2018 | 98,368 | 297 | 215 | 1.384 | 744 | 674 | 1.103 |
+| 公開混在図面・R2010 | 154,742 | 510 | 392 | 1.301 | 1,200 | 1,091 | 1.0998 |
+
+同じ wheel を使った別プロセスで各段階を1回計測した。表内は「経過 ms / その段階直後の RSS（MiB）」で、右端は全測定点で観測した最大のピーク RSS。A は Rust 復号後の Python タグ生成と図面構築が合計約1,138 ms を占める。正式版の読込目標1.30倍と実行全体の目標1.10倍を B は満たし、A は両方とも未達だった。A では公式版よりピーク RSS が約22 MiB 増えており、次に最適化する候補は中間タグの保持とセクション構築になる。
+
+| 図面 | 入力・文字コード変換 | Rust 復号 | Python タグ生成 | 図面構築 | ピーク MiB（公式 / 試作） |
+|---|---:|---:|---:|---:|---:|
+| A | 29 / 78.2 | 27 / 94.5 | 242 / 138.0 | 895 / 139.7 | 117.9 / 139.7 |
+| B | 8 / 62.4 | 6 / 66.2 | 39 / 76.0 | 148 / 75.3 | 70.0 / 76.0 |
+
+追加のタグ照合では ezdxf 1.4.5 ソースツリー内の DXF 103件を調べた。ASCII 98件の合計727,781タグが一致し、旧形式 AC1003 の1件は公式コンパイラも必須の Y 座標欠落で拒否した。残る4件は Binary DXF。CI では対象5版の編集・保存、公開図面2件のタグ列、および生成図面での比較を実行する。[差分テスト](../tests/test_compiled_tags.py)
+
+再現するには CPython 3.12 の仮想環境で、この PR の wheel をビルドしてインストールする。コマンド末尾に実図面のパスを渡すと同じ計測と全タグの照合を追加できる。
+
+```bash
+python -m pip install 'maturin==1.11.5' 'ezdxf==1.4.5' 'numpy==2.5.5'
+wheel_dir=$(mktemp -d)
+maturin build --release --locked --interpreter python --out "$wheel_dir"
+python -m pip install --force-reinstall --no-deps "$wheel_dir"/fastdxf-*.whl
+OPENBLAS_NUM_THREADS=1 python benchmarks/compare_documents.py --prototype > compiled-tags.json
+```
