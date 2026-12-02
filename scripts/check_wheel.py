@@ -15,7 +15,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="directory containing one wheel")
     parser.add_argument(
-        "--benchmark", action="store_true", help="run the PR3 speed check"
+        "--benchmark",
+        action="store_true",
+        help="run the LINE speed check and document baseline",
     )
     args = parser.parse_args()
     wheels = list(args.directory.resolve().glob("*.whl"))
@@ -53,6 +55,7 @@ def main():
         run("-m", "pytest", "-q", "-p", "no:cacheprovider", ROOT / "tests")
         if args.benchmark:
             run(ROOT / "benchmarks/compare_lines.py", "--wheel", "--min-speedup", "5")
+            run(ROOT / "benchmarks/compare_documents.py")
 
 
 if __name__ == "__main__":

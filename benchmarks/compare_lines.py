@@ -8,6 +8,7 @@ import os
 import subprocess
 import tempfile
 from collections import defaultdict
+from contextlib import contextmanager
 from pathlib import Path
 from statistics import median
 from time import perf_counter
@@ -21,8 +22,9 @@ from ezdxf.lldxf import loader
 from readers import endpoints, indexed_lines, stream_lines
 
 
-def full_read(path):
-    """Time two disjoint outer calls while running the normal readfile path."""
+@contextmanager
+def load_stage_timings():
+    """Record disjoint loader calls in seconds, including lazy tag consumption."""
     stages = {}
 
     def timed(fn):
@@ -40,6 +42,11 @@ def full_read(path):
             loader, "load_and_bind_dxf_content", timed(loader.load_and_bind_dxf_content)
         ),
     ):
+        yield stages
+
+
+def full_read(path):
+    with load_stage_timings() as stages:
         start = perf_counter()
         doc = ezdxf.readfile(path)
         loaded = perf_counter()

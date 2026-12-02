@@ -1,0 +1,616 @@
+{
+  "environment": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "python": "3.12.3",
+    "ezdxf": "1.4.5",
+    "ezdxf_c_extensions": true,
+    "fastdxf": "0.1.0rc1",
+    "numpy": "2.5.5",
+    "wheel_sha256": "85a00651cd202d7ea07afc7923c2498e916a9d35483d92e9421e960e7d699934",
+    "native_extension_sha256": "bebe62325f34b7970626ef5e8151e70737195af5a2f507a0dce4d7917c26b4e0"
+  },
+  "repeats": 5,
+  "drawings": [
+    {
+      "file": "mixed_r2010.dxf",
+      "input_sha256": "ee346e7dfa6d31194db1649fd015c002f861363126de1f0d2729d38aaa8324f7",
+      "input_bytes": 2130269,
+      "saved_sha256": "d249d1935c4b807dcdb3e2c80c5746085359342d11e5687d1ff045987a317c19",
+      "methods": {
+        "ezdxf": {
+          "route": "upstream",
+          "upstream_readfile_calls": 1,
+          "stage_ms": {
+            "load_dxf_structure": 256.78376597352326,
+            "load_and_bind_dxf_content": 256.38217997038737
+          },
+          "rss_before_read_bytes": 59097088,
+          "peak_after_read_bytes": 85004288,
+          "trials_ms": [
+            {
+              "read": 523.624166,
+              "query_edit": 4.90113,
+              "save": 485.747101,
+              "process": 1232.875334
+            },
+            {
+              "read": 553.630695,
+              "query_edit": 5.155657,
+              "save": 506.042764,
+              "process": 1286.642409
+            },
+            {
+              "read": 523.277266,
+              "query_edit": 4.935742,
+              "save": 483.571218,
+              "process": 1224.589454
+            },
+            {
+              "read": 541.371732,
+              "query_edit": 5.097387,
+              "save": 494.077274,
+              "process": 1256.445994
+            },
+            {
+              "read": 527.77173,
+              "query_edit": 4.950211,
+              "save": 482.39433,
+              "process": 1227.735545
+            }
+          ],
+          "warmup_ms": {
+            "read": 543.500036,
+            "query_edit": 5.199049,
+            "save": 498.505238,
+            "process": 1266.602325
+          },
+          "median_ms": {
+            "read": 527.77173,
+            "query_edit": 4.950211,
+            "save": 485.747101,
+            "process": 1232.875334
+          }
+        },
+        "fastdxf": {
+          "route": "upstream",
+          "upstream_readfile_calls": 1,
+          "stage_ms": {
+            "load_dxf_structure": 245.19170098938048,
+            "load_and_bind_dxf_content": 247.2810840117745
+          },
+          "rss_before_read_bytes": 59695104,
+          "peak_after_read_bytes": 85577728,
+          "trials_ms": [
+            {
+              "read": 510.296785,
+              "query_edit": 5.111936,
+              "save": 493.863359,
+              "process": 1240.781548
+            },
+            {
+              "read": 517.320954,
+              "query_edit": 4.819965,
+              "save": 473.407234,
+              "process": 1227.123783
+            },
+            {
+              "read": 524.255225,
+              "query_edit": 4.953361,
+              "save": 485.514552,
+              "process": 1243.533261
+            },
+            {
+              "read": 518.828222,
+              "query_edit": 6.661547,
+              "save": 482.260485,
+              "process": 1247.524866
+            },
+            {
+              "read": 536.474844,
+              "query_edit": 5.029497,
+              "save": 494.539461,
+              "process": 1266.725314
+            }
+          ],
+          "warmup_ms": {
+            "read": 525.53288,
+            "query_edit": 4.769553,
+            "save": 489.906983,
+            "process": 1247.623673
+          },
+          "median_ms": {
+            "read": 518.828222,
+            "query_edit": 5.029497,
+            "save": 485.514552,
+            "process": 1243.533261
+          }
+        }
+      },
+      "observed_ratio": {
+        "read": 1.017237898057134,
+        "process": 0.9914293189138912
+      }
+    },
+    {
+      "file": "small_r2010.dxf",
+      "input_sha256": "875521d7f39bddc73d332eab1a265d88f07783c8aa08634e81fcd23e6b3d6508",
+      "input_bytes": 16688,
+      "saved_sha256": "d8ef1234a153c6ea6bdc0eb0450d4c7c6db4c46fb031205c7f74c5bdcf58c396",
+      "methods": {
+        "ezdxf": {
+          "route": "upstream",
+          "upstream_readfile_calls": 1,
+          "stage_ms": {
+            "load_dxf_structure": 1.5509499935433269,
+            "load_and_bind_dxf_content": 1.9617470097728074
+          },
+          "rss_before_read_bytes": 59064320,
+          "peak_after_read_bytes": 59342848,
+          "trials_ms": [
+            {
+              "read": 10.874485,
+              "query_edit": 0.512229,
+              "save": 2.677316,
+              "process": 204.468844
+            },
+            {
+              "read": 11.626544,
+              "query_edit": 0.528278,
+              "save": 2.717658,
+              "process": 213.672354
+            },
+            {
+              "read": 11.28097,
+              "query_edit": 0.507829,
+              "save": 2.782073,
+              "process": 211.821041
+            },
+            {
+              "read": 11.129796,
+              "query_edit": 0.502742,
+              "save": 2.637789,
+              "process": 201.171405
+            },
+            {
+              "read": 10.690177,
+              "query_edit": 0.509716,
+              "save": 2.607588,
+              "process": 208.730374
+            }
+          ],
+          "warmup_ms": {
+            "read": 11.734001,
+            "query_edit": 0.514976,
+            "save": 2.727495,
+            "process": 218.691577
+          },
+          "median_ms": {
+            "read": 11.129796,
+            "query_edit": 0.509716,
+            "save": 2.677316,
+            "process": 208.730374
+          }
+        },
+        "fastdxf": {
+          "route": "upstream",
+          "upstream_readfile_calls": 1,
+          "stage_ms": {
+            "load_dxf_structure": 1.5734009793959558,
+            "load_and_bind_dxf_content": 2.0969550241716206
+          },
+          "rss_before_read_bytes": 59826176,
+          "peak_after_read_bytes": 60084224,
+          "trials_ms": [
+            {
+              "read": 4.341077,
+              "query_edit": 0.501542,
+              "save": 2.602192,
+              "process": 212.894381
+            },
+            {
+              "read": 4.685842,
+              "query_edit": 0.573696,
+              "save": 2.95822,
+              "process": 231.125357
+            },
+            {
+              "read": 4.410252,
+              "query_edit": 0.551203,
+              "save": 2.635942,
+              "process": 213.77422
+            },
+            {
+              "read": 4.513934,
+              "query_edit": 0.580152,
+              "save": 3.05767,
+              "process": 228.482734
+            },
+            {
+              "read": 4.327897,
+              "query_edit": 0.504936,
+              "save": 2.725694,
+              "process": 221.150921
+            }
+          ],
+          "warmup_ms": {
+            "read": 4.435164,
+            "query_edit": 0.546151,
+            "save": 2.673339,
+            "process": 221.28291
+          },
+          "median_ms": {
+            "read": 4.410252,
+            "query_edit": 0.551203,
+            "save": 2.725694,
+            "process": 221.150921
+          }
+        }
+      },
+      "observed_ratio": {
+        "read": 2.5236190585027796,
+        "process": 0.9438367837500438
+      }
+    },
+    {
+      "file": "binary_r2010.dxf",
+      "input_sha256": "6688e8d8faf65aea5026f562a97cce0480899adb58178f3f86cc6ced89763c92",
+      "input_bytes": 14575,
+      "saved_sha256": "d8ef1234a153c6ea6bdc0eb0450d4c7c6db4c46fb031205c7f74c5bdcf58c396",
+      "methods": {
+        "ezdxf": {
+          "route": "upstream",
+          "upstream_readfile_calls": 1,
+          "stage_ms": {
+            "load_dxf_structure": 1.704944996163249,
+            "load_and_bind_dxf_content": 1.8577550072222948
+          },
+          "rss_before_read_bytes": 59068416,
+          "peak_after_read_bytes": 59355136,
+          "trials_ms": [
+            {
+              "read": 11.119833,
+              "query_edit": 0.522592,
+              "save": 2.661557,
+              "process": 212.436492
+            },
+            {
+              "read": 10.86669,
+              "query_edit": 0.510857,
+              "save": 2.770966,
+              "process": 214.606995
+            },
+            {
+              "read": 10.662192,
+              "query_edit": 0.522142,
+              "save": 2.624226,
+              "process": 202.024198
+            },
+            {
+              "read": 10.334604,
+              "query_edit": 0.517302,
+              "save": 2.639672,
+              "process": 203.495082
+            },
+            {
+              "read": 11.637783,
+              "query_edit": 0.524812,
+              "save": 2.834666,
+              "process": 220.277985
+            }
+          ],
+          "warmup_ms": {
+            "read": 11.07369,
+            "query_edit": 0.534689,
+            "save": 2.704948,
+            "process": 209.980581
+          },
+          "median_ms": {
+            "read": 10.86669,
+            "query_edit": 0.522142,
+            "save": 2.661557,
+            "process": 212.436492
+          }
+        },
+        "fastdxf": {
+          "route": "upstream",
+          "upstream_readfile_calls": 1,
+          "stage_ms": {
+            "load_dxf_structure": 1.6603529802523553,
+            "load_and_bind_dxf_content": 1.8703810055740178
+          },
+          "rss_before_read_bytes": 59691008,
+          "peak_after_read_bytes": 59953152,
+          "trials_ms": [
+            {
+              "read": 4.173262,
+              "query_edit": 0.541728,
+              "save": 2.648991,
+              "process": 226.029816
+            },
+            {
+              "read": 4.267492,
+              "query_edit": 0.554394,
+              "save": 2.907847,
+              "process": 226.075357
+            },
+            {
+              "read": 4.340679,
+              "query_edit": 0.538627,
+              "save": 2.988954,
+              "process": 227.342949
+            },
+            {
+              "read": 4.172079,
+              "query_edit": 0.56549,
+              "save": 2.948783,
+              "process": 219.22198
+            },
+            {
+              "read": 4.30896,
+              "query_edit": 0.531372,
+              "save": 3.200647,
+              "process": 226.966427
+            }
+          ],
+          "warmup_ms": {
+            "read": 4.389307,
+            "query_edit": 0.55495,
+            "save": 3.020146,
+            "process": 230.664022
+          },
+          "median_ms": {
+            "read": 4.267492,
+            "query_edit": 0.541728,
+            "save": 2.948783,
+            "process": 226.075357
+          }
+        }
+      },
+      "observed_ratio": {
+        "read": 2.5463879018402378,
+        "process": 0.9396711557553793
+      }
+    },
+    {
+      "file": "real-A.dxf",
+      "input_sha256": "48fba7a3059302768fc1bb18e836e3c78c789c84fe5095aadead88f68f82b9cd",
+      "input_bytes": 7537182,
+      "saved_sha256": "2e4a109afc610371bcf12897cb5a061014d6a18628a865d8ffc8e06a5d250186",
+      "methods": {
+        "ezdxf": {
+          "route": "upstream",
+          "upstream_readfile_calls": 1,
+          "stage_ms": {
+            "load_dxf_structure": 709.6085000084713,
+            "load_and_bind_dxf_content": 708.8564630248584
+          },
+          "rss_before_read_bytes": 59072512,
+          "peak_after_read_bytes": 123252736,
+          "trials_ms": [
+            {
+              "read": 1524.020257,
+              "query_edit": 4.459508,
+              "save": 1244.626295,
+              "process": 3027.085298
+            },
+            {
+              "read": 1606.233155,
+              "query_edit": 4.747498,
+              "save": 1308.896392,
+              "process": 3186.199461
+            },
+            {
+              "read": 1532.746669,
+              "query_edit": 4.720345,
+              "save": 1255.18628,
+              "process": 3047.024296
+            },
+            {
+              "read": 1619.732863,
+              "query_edit": 5.082931,
+              "save": 1304.370428,
+              "process": 3190.015511
+            },
+            {
+              "read": 1525.843664,
+              "query_edit": 4.553386,
+              "save": 1274.431247,
+              "process": 3054.63263
+            }
+          ],
+          "warmup_ms": {
+            "read": 1516.805031,
+            "query_edit": 4.493817,
+            "save": 1238.317846,
+            "process": 3009.781807
+          },
+          "median_ms": {
+            "read": 1532.746669,
+            "query_edit": 4.720345,
+            "save": 1274.431247,
+            "process": 3054.63263
+          }
+        },
+        "fastdxf": {
+          "route": "upstream",
+          "upstream_readfile_calls": 1,
+          "stage_ms": {
+            "load_dxf_structure": 770.2617690083571,
+            "load_and_bind_dxf_content": 766.752382973209
+          },
+          "rss_before_read_bytes": 59813888,
+          "peak_after_read_bytes": 124248064,
+          "trials_ms": [
+            {
+              "read": 1520.576013,
+              "query_edit": 4.431458,
+              "save": 1240.012318,
+              "process": 3033.436245
+            },
+            {
+              "read": 1560.676026,
+              "query_edit": 4.709488,
+              "save": 1228.068084,
+              "process": 3071.382802
+            },
+            {
+              "read": 1528.36488,
+              "query_edit": 4.653916,
+              "save": 1235.264302,
+              "process": 3038.262556
+            },
+            {
+              "read": 1531.898214,
+              "query_edit": 4.40767,
+              "save": 1267.279286,
+              "process": 3072.252189
+            },
+            {
+              "read": 1538.481251,
+              "query_edit": 4.687817,
+              "save": 1248.123114,
+              "process": 3064.85532
+            }
+          ],
+          "warmup_ms": {
+            "read": 1586.373815,
+            "query_edit": 4.85397,
+            "save": 1280.60195,
+            "process": 3154.592881
+          },
+          "median_ms": {
+            "read": 1531.898214,
+            "query_edit": 4.653916,
+            "save": 1240.012318,
+            "process": 3064.85532
+          }
+        }
+      },
+      "observed_ratio": {
+        "read": 1.000553858599903,
+        "process": 0.9966645440216082
+      }
+    },
+    {
+      "file": "real-B.dxf",
+      "input_sha256": "b89c0f9ba30d6b270e16ce2ec50a4e284cbea40c76a3d561bac4242e54978c19",
+      "input_bytes": 2169632,
+      "saved_sha256": "6733cfee4e66f9583ad518b98fd05dc1e000fa63513ad1dbf323b90a24b7ed14",
+      "methods": {
+        "ezdxf": {
+          "route": "upstream",
+          "upstream_readfile_calls": 1,
+          "stage_ms": {
+            "load_dxf_structure": 157.05009701196104,
+            "load_and_bind_dxf_content": 123.18453099578619
+          },
+          "rss_before_read_bytes": 59129856,
+          "peak_after_read_bytes": 73375744,
+          "trials_ms": [
+            {
+              "read": 303.248651,
+              "query_edit": 1.430065,
+              "save": 240.501664,
+              "process": 752.923071
+            },
+            {
+              "read": 320.521893,
+              "query_edit": 1.535912,
+              "save": 258.168254,
+              "process": 787.846082
+            },
+            {
+              "read": 298.581927,
+              "query_edit": 1.457689,
+              "save": 249.803946,
+              "process": 757.111595
+            },
+            {
+              "read": 301.998908,
+              "query_edit": 1.398353,
+              "save": 248.390348,
+              "process": 755.293574
+            },
+            {
+              "read": 296.196732,
+              "query_edit": 1.425663,
+              "save": 240.044451,
+              "process": 744.602414
+            }
+          ],
+          "warmup_ms": {
+            "read": 312.523356,
+            "query_edit": 1.479784,
+            "save": 259.733161,
+            "process": 781.383766
+          },
+          "median_ms": {
+            "read": 301.998908,
+            "query_edit": 1.430065,
+            "save": 248.390348,
+            "process": 755.293574
+          }
+        },
+        "fastdxf": {
+          "route": "upstream",
+          "upstream_readfile_calls": 1,
+          "stage_ms": {
+            "load_dxf_structure": 166.8176720268093,
+            "load_and_bind_dxf_content": 130.00858802115545
+          },
+          "rss_before_read_bytes": 59764736,
+          "peak_after_read_bytes": 73981952,
+          "trials_ms": [
+            {
+              "read": 307.493755,
+              "query_edit": 1.510249,
+              "save": 260.13657,
+              "process": 798.952537
+            },
+            {
+              "read": 309.76452,
+              "query_edit": 1.536816,
+              "save": 258.995523,
+              "process": 812.255879
+            },
+            {
+              "read": 292.839171,
+              "query_edit": 1.375503,
+              "save": 246.063114,
+              "process": 765.35351
+            },
+            {
+              "read": 307.048693,
+              "query_edit": 1.419127,
+              "save": 253.710846,
+              "process": 786.902304
+            },
+            {
+              "read": 295.574403,
+              "query_edit": 1.402861,
+              "save": 242.474496,
+              "process": 763.531011
+            }
+          ],
+          "warmup_ms": {
+            "read": 292.606682,
+            "query_edit": 1.395846,
+            "save": 240.569136,
+            "process": 752.911028
+          },
+          "median_ms": {
+            "read": 307.048693,
+            "query_edit": 1.419127,
+            "save": 253.710846,
+            "process": 786.902304
+          }
+        }
+      },
+      "observed_ratio": {
+        "read": 0.9835537974428048,
+        "process": 0.9598314430656439
+      }
+    }
+  ]
+}

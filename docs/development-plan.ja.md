@@ -2,7 +2,7 @@
 
 2026-12-01 調査。最初の用途には、大きな DXF から解析・変換に使う座標を Python に取り出す処理を推す。まず `fastdxf.read_lines(path)` でモデル空間の線分を一括取得できるようにする。編集と保存には本物の `ezdxf.Drawing` を使い続けられる。既存コードの `readfile()` 自体を高速化する案も、同じ図面で効果を見積もった。
 
-着手順、公開 API、回帰テスト、wheel の合格条件は [v0.1 実装プラン](implementation-plan.ja.md) にまとめた。
+この調査を基に rc1 で `read_lines()` を実装した。v0.1.0 正式版では、既存の ezdxf スクリプトで `readfile()` から編集・保存まで実行したときの互換性と速度も判定する。実装順と合格基準は [v0.1.0 実装計画](implementation-plan.ja.md) にまとめた。
 
 ## ezdxf はどこで時間を使うか
 
@@ -49,14 +49,14 @@
 
 Rust の汎用読み書きには `acadrust` も候補になる。ASCII/Binary、レイアウト、テーブルを扱うため、編集機能を始める段階で同じコーパスを通して比較する。メッシュ専用の `dxf-io` は `3DFACE` / `SOLID` から NumPy に渡す先例であり、この用途に広げる際の比較対象になる。両者の速度は今回の表には含めていない。[acadrust](https://docs.rs/acadrust/0.6.9/acadrust/)・[dxf-io](https://pypi.org/project/dxf-io/)
 
-## 最初のリリースまでの順序
+## 初期調査で提案した開発順序
 
 1. **最初の PR は `read_lines` を1本通す。** Rust コアに ASCII のレコード走査、モデル・ペーパー空間の所有者照合、`LINE` の復号を実装する。Python 側は PyO3 と maturin を使い、`fastdxf.read_lines(path)` から読み取り専用の `float64[N,2,3]` を返す。始点・終点は WCS、該当なしは `(0,2,3)`、順序は ezdxf のモデル空間に合わせる。Rust 処理中は GIL を解放し、所有する最終バッファを NumPy に渡す。対象形式外は明示的なエラー、または利用者が指定した ezdxf 経路で同じ配列を返す。破損時の修復は明示的に選ぶ。[PyO3](https://pyo3.rs/main/parallelism)・[rust-numpy](https://docs.rs/numpy/latest/numpy/convert/trait.IntoPyArray.html)
 2. **まず実図面で速度と正しさを固定する。** 初期の対象を ASCII R12 と R2007 以降から選び、版ごとに検証済み範囲を記録する。モデル・ペーパー・ブロックの線、所有者と `67` の不整合、2D の Z 省略、負値、空結果、CRLF、壊れたタグを含める。全行・全座標・順序の差分をゼロにする。性能目標案は 2 MB 以上の代表混在図面で、配列を受け取るまでを各図面で速い方の iterdxf 経路の5倍以上とする。別プロセスでピーク RSS を測り、入力・出力配列・索引が各々どれだけメモリを使うか確認する。小図面、初回、反復検索、Binary は別に集計する。
 3. **利用頻度で図形と問い合わせを増やす。** `layer=` フィルターと `CIRCLE`、`ARC`、`LWPOLYLINE` を候補にする。可変長ポリラインは頂点配列と図形ごとの開始位置を返し、bulge、始終幅、閉じフラグ、標高、押し出し方向を保持する。OCS の生値と WCS 変換を API で明示する。古い DXF の日本語レイヤーには `$DWGCODEPAGE=ANSI_932`、R2007 以降には UTF-8 の試料を加える。同一ファイルへの反復検索が多い場合に、開いた文書が所有するバッファと型・レイヤー別の位置索引を導入し、初回構築コストも計測する。[LWPOLYLINE](https://ezdxf.readthedocs.io/en/stable/dxfentities/lwpolyline.html)・[文字コード](https://ezdxf.readthedocs.io/en/stable/dxfinternals/fileencoding.html)
 4. **展開・作図・編集を個別の機能として評価する。** ブロック展開を追加する際は入れ子の `INSERT`、回転・非一様スケール、`ATTRIB`、配列挿入を検証する。新規一括作図は NumPy 入力の writer を `r12writer` と比較する。既存図面の編集保存は、未知図形・未知セクション・XDATA・XRECORD・ハンドル参照を含む図面で、既知要素を1件だけ変更して再読込する。未変更レコードの保持と参照整合を検証して、対応できる編集単位を広げる。Binary 読み込み、`recover`、描画や文字の境界計算にも、それぞれ独立した入力と正解を用意する。[INSERT](https://ezdxf.readthedocs.io/en/stable/blocks/insert.html)・[上流の統合テスト](https://github.com/mozman/ezdxf/tree/v1.4.5/integration_tests)
 
-最初のリリース判定は、利用者がインストールした wheel から `read_lines` を呼び、所有者判定の反例を含む差分テストと実図面での速度目標を通すことに置く。これで Python の公開 API を小さく保ちながら、次に図形型・検索・編集のどれに投資するかを決められる。
+rc1 の判定には、利用者がインストールした wheel から `read_lines` を呼び、所有者判定の反例を含む差分テストと実図面での速度目標を通す条件を採用した。[wheel の測定結果](wheel-benchmark.ja.md)
 
 ## 再計測
 
