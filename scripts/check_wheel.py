@@ -55,7 +55,16 @@ def main():
         run("-m", "pytest", "-q", "-p", "no:cacheprovider", ROOT / "tests")
         if args.benchmark:
             run(ROOT / "benchmarks/compare_lines.py", "--wheel", "--min-speedup", "5")
-            run(ROOT / "benchmarks/compare_documents.py", "--min-read-speedup", "1.30")
+            run(
+                ROOT / "benchmarks/compare_documents.py",
+                "--runner",
+                "--repeats",
+                "6",
+                "--min-read-speedup",
+                "1.30",
+                "--min-process-speedup",
+                "1.10",
+            )
             run(
                 ROOT / "benchmarks/compare_documents.py",
                 "--prototype",

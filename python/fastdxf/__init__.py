@@ -2,7 +2,6 @@
 
 from functools import wraps as _wraps
 from importlib import import_module as _import_module
-from importlib.metadata import version as _version
 from os import PathLike as _PathLike
 from os import fspath as _fspath
 
@@ -12,7 +11,6 @@ import numpy.typing as _npt
 
 from . import _native
 
-__version__ = _version("fastdxf")
 __all__ = [name for name in dir(_ezdxf) if not name.startswith("_")] + ["read_lines"]
 _upstream_readfile = _ezdxf.readfile
 
@@ -29,6 +27,11 @@ def readfile(filename, encoding=None, errors="surrogateescape"):
 
 
 def __getattr__(name):
+    if name == "__version__":
+        from importlib.metadata import version
+
+        globals()[name] = version("fastdxf")
+        return globals()[name]
     if not name.startswith("_"):
         if hasattr(_ezdxf, name):
             return getattr(_ezdxf, name)
@@ -44,7 +47,7 @@ def __getattr__(name):
 
 
 def __dir__():
-    return sorted(set(globals()) | set(__all__))
+    return sorted(set(globals()) | set(__all__) | {"__version__"})
 
 
 def read_lines(path: str | _PathLike[str]) -> _npt.NDArray[_np.float64]:
