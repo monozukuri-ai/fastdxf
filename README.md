@@ -10,7 +10,7 @@ Install fastdxf from PyPI with Python 3.11 or later.
 python -m pip install fastdxf
 ```
 
-The two document-loading options below are available in fastdxf 0.1.0. CPython 3.12 wheels target Linux x86-64 (glibc 2.28+), Windows x86-64 and macOS 11+ on Apple silicon. Source builds require Rust. To install from a checkout, run `python -m pip install .`. [PyPI release files](https://pypi.org/project/fastdxf/#files)
+The two document-loading options below are available in fastdxf 0.1.0. Starting with fastdxf 0.1.1, CPython 3.12 and 3.13 wheels target Linux x86-64 and arm64 (glibc 2.28+), Windows x64 and arm64, and macOS 11+ on Apple silicon. Source builds require Rust. To install from a checkout, run `python -m pip install .`. [PyPI release files](https://pypi.org/project/fastdxf/#files)
 
 ## Run an existing ezdxf script
 
@@ -65,3 +65,7 @@ starts, ends = segments[:, 0], segments[:, 1]
 These are the PR3 release-wheel measurements on Linux x86-64, Core i9-13900H, CPython 3.12.3 and ezdxf 1.4.5 with C extensions. Times cover opening the file through returning the NumPy array, using one warm-up and the median of five rotated trials. The indexed iterdxf measurement includes building the index. All methods matched the ordered endpoint bits from ezdxf. [Benchmark details and reproduction](https://github.com/monozukuri-ai/fastdxf/blob/a8898803f6f4635f45ca94247818170bd764fffa/docs/wheel-benchmark.ja.md)
 
 Maintainers can rehearse a release or publish a tagged build. [Release instructions](https://github.com/monozukuri-ai/fastdxf/blob/main/docs/releasing.md)
+
+## License
+
+fastdxf is distributed under the MIT License. [License text](https://github.com/monozukuri-ai/fastdxf/blob/main/LICENSE)
